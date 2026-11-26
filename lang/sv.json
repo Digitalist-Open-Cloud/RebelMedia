@@ -24,6 +24,24 @@
         "StillAt": "%1$s: %2$s fortfarande kvar",
         "PlaysOverTime": "Spelningar över tid",
         "PagesItIsOn": "Sidor där den finns",
-        "Page": "Sida"
+        "Page": "Sida",
+        "Names": "Videor och inspelningar",
+        "DimensionPlayed": "Spelade en video eller inspelning",
+        "VisitLogPlayedOf": "spelade %1$s av %2$s",
+        "VisitLogPlayed": "spelade %s",
+        "KindsOfDevice": "Typer av enhet",
+        "Device": "Typ av enhet",
+        "PressPlayAfter": "De som spelar den trycker på spela %s efter att de ser den, i genomsnitt.",
+        "Table": "Tabell",
+        "Kind": "Typ",
+        "Length": "Längd",
+        "TimeToPlay": "Tid före spelning, medel",
+        "MediaReportDocumentation": "Webbplatsens videor och inspelningar som en tabell. Öppna en rad för att se sidorna den finns på. Sidan \"Video och ljud\" visar samma siffror med kurvan för varje video.",
+        "SeenDocumentation": "Sidvisningarna där minst halva spelaren var på skärmen, eller där den spelades.",
+        "PlaysDocumentation": "Sidvisningarna där den startades. Att spela den två gånger i en sidvisning är en spelning.",
+        "PlayedDocumentation": "Andelen av sidvisningarna där den sågs, i vilka den spelades.",
+        "TimeToPlayDocumentation": "Den genomsnittliga tiden från att en besökare såg spelaren tills de tryckte på spela.",
+        "TimeWatchedDocumentation": "Den genomsnittliga tiden av videon eller inspelningen som spelades i en spelning. Det som hoppas över räknas inte.",
+        "FinishedDocumentation": "Andelen av spelningarna som spelade något av den sista tjugondelen av videon eller inspelningen."
     }
 }

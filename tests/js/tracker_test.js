@@ -8,8 +8,20 @@ const player = (attributes = { src: "/media/intro.mp4" }, extra = {}) => ({
   ...extra,
 });
 
+// A frame with the player of another service. `posted` is what the page asked it.
+const frame = (attributes) => {
+  const element = {
+    tagName: "IFRAME", posted: [], listeners: {},
+    getAttribute: (name) => attributes[name] ?? null,
+    hasAttribute: (name) => name in attributes,
+    addEventListener: (type, listener) => { element.listeners[type] = listener; },
+  };
+  element.contentWindow = { postMessage: (message) => element.posted.push(JSON.parse(message)) };
+  return element;
+};
+
 // Runs tracker.js in a faked browser. Returns what to fire events with and the requests sent.
-function load({ players = [], siteId = 1, onScreen = true } = {}) {
+function load({ players = [], siteId = 1, onScreen = true, title = "", shared = "" } = {}) {
   const listeners = {};
   const requests = [];
   const timers = [];
@@ -26,8 +38,17 @@ function load({ players = [], siteId = 1, onScreen = true } = {}) {
     observe(target) { watched.push(target); if (onScreen) env.scrollTo(target); }
     unobserve() {}
   }
-  const window = { addEventListener: listen, Matomo: { getAsyncTrackers: () => [tracker] }, IntersectionObserver };
-  const document = { readyState: "complete", visibilityState: "visible", addEventListener: listen, querySelectorAll: () => players };
+  const window = { addEventListener: listen, Matomo: { getAsyncTrackers: () => [tracker] }, IntersectionObserver, location: { origin: "https://example.org" } };
+  const document = {
+    readyState: "complete", visibilityState: "visible", title, body: {}, addEventListener: listen,
+    querySelectorAll: () => players, contains: (element) => players.includes(element),
+    querySelector: () => (shared ? { getAttribute: () => shared } : null),
+  };
+  class MutationObserver {
+    constructor(callback) { env.pageChanges = callback; }
+    observe() {}
+  }
+  window.MutationObserver = MutationObserver;
   const src = Deno.readTextFileSync(new URL("../../tracker.js", import.meta.url));
   new Function("window", "document", "setTimeout", "Date", src)(
     window, document, (callback) => timers.push(callback), { now: () => env.now },
@@ -43,6 +64,8 @@ function load({ players = [], siteId = 1, onScreen = true } = {}) {
       env.fire("timeupdate", target, 1000);
     }
   };
+  // A message to the page from the player in a frame, after some time.
+  env.tell = (from, data, after = 0) => { env.now += after; listeners.message({ source: from.contentWindow, data: JSON.stringify(data) }); };
   env.wait = (times = 1) => { for (let i = 0; i < times && timers.length; i++) timers.shift()(); };
   env.last = () => requests[requests.length - 1];
   return env;
@@ -182,4 +205,131 @@ Deno.test("what is tracked waits for a tracker that knows its website", () => {
   env.wait();
 
   assertEquals(env.requests.length, 1);
+});
+
+Deno.test("a YouTube player is asked to tell what it does, and is tracked by what it tells", () => {
+  const youtube = frame({ src: "https://www.youtube-nocookie.com/embed/aqz-KE-bpKQ?rel=0", title: "YouTube video player" });
+  const env = load({ players: [youtube] });
+
+  assertEquals(youtube.src, "https://www.youtube-nocookie.com/embed/aqz-KE-bpKQ?rel=0&enablejsapi=1&origin=https%3A%2F%2Fexample.org");
+  youtube.listeners.load();
+  assertEquals(youtube.posted.pop(), { event: "listening", id: 0, channel: "widget" });
+
+  env.tell(youtube, { event: "initialDelivery", info: { playerState: -1, currentTime: 0, duration: 100, videoData: { title: "Big Buck Bunny" } } });
+  env.tell(youtube, { event: "infoDelivery", info: { playerState: 1, currentTime: 0 } }, 3000);
+  for (let second = 1; second <= 12; second++) {
+    env.tell(youtube, { event: "infoDelivery", info: { currentTime: second } }, 1000);
+  }
+  env.tell(youtube, { event: "infoDelivery", info: { playerState: 2 } });
+
+  assertEquals(env.requests[0].rmm_n, "YouTube video player");
+  assertEquals(env.last(), { ca: "1", rmm_n: "Big Buck Bunny", rmm_i: "0", rmm_k: "v", rmm_y: "youtube", rmm_l: "100", rmm_s: "1", rmm_w: "3", rmm_t: "12", rmm_b: "7" });
+});
+
+Deno.test("a Vimeo player is asked to tell what it does, and is tracked by what it tells", () => {
+  const vimeo = frame({ src: "https://player.vimeo.com/video/1084537" });
+  const env = load({ players: [vimeo] });
+  assertEquals(env.requests[0].rmm_n, "1084537");
+
+  vimeo.posted.length = 0;
+  env.tell(vimeo, { event: "ready" });
+  assertEquals(vimeo.posted.map((message) => message.value ?? message.method), ["play", "pause", "ended", "timeupdate", "getVideoTitle"]);
+
+  env.tell(vimeo, { method: "getVideoTitle", value: "Big Buck Bunny" });
+  env.tell(vimeo, { event: "play", data: { seconds: 0, duration: 200 } });
+  for (let second = 1; second <= 20; second++) {
+    env.tell(vimeo, { event: "timeupdate", data: { seconds: second, duration: 200 } }, 1000);
+  }
+  // A jump to near the end, and the end.
+  env.tell(vimeo, { event: "timeupdate", data: { seconds: 195, duration: 200 } });
+  env.tell(vimeo, { event: "timeupdate", data: { seconds: 199, duration: 200 } }, 4000);
+  env.tell(vimeo, { event: "ended", data: { seconds: 200, duration: 200 } });
+
+  assertEquals(env.last(), { ca: "1", rmm_n: "Big Buck Bunny", rmm_i: "0", rmm_k: "v", rmm_y: "vimeo", rmm_l: "200", rmm_s: "1", rmm_w: "0", rmm_t: "24", rmm_b: String(1 << 19 | 0b111) });
+});
+
+Deno.test("the name a website gives a player in a frame is kept", () => {
+  const youtube = frame({ src: "https://www.youtube.com/embed/abc?enablejsapi=1", "data-rebel-media": "Our film" });
+  const env = load({ players: [youtube] });
+
+  env.tell(youtube, { event: "infoDelivery", info: { videoData: { title: "Another title" } } });
+
+  assertEquals(youtube.src, undefined);
+  assertEquals(env.requests.map((request) => request.rmm_n), ["Our film"]);
+});
+
+Deno.test("a frame that is marked as a player of a service is tracked as one", () => {
+  const proxied = frame({ src: "https://video.example.org/embed/77", "data-rebel-player": "vimeo", title: "Proxied" });
+  const env = load({ players: [proxied] });
+
+  env.tell(proxied, { event: "play", data: { seconds: 0, duration: 50 } });
+
+  assertEquals([env.last().rmm_y, env.last().rmm_s], ["vimeo", "1"]);
+});
+
+Deno.test("other frames are not tracked, and messages from elsewhere are not listened to", () => {
+  const map = frame({ src: "https://maps.example.org/embed?q=town+hall" });
+  const youtube = frame({ src: "https://www.youtube.com/embed/abc?enablejsapi=1", title: "Film" });
+  const env = load({ players: [map, youtube] });
+
+  env.tell(map, { event: "infoDelivery", info: { playerState: 1, currentTime: 0 } });
+  env.tell(youtube, "not what a player tells");
+  env.tell(youtube, { event: "somethingElse", info: { playerState: 1 } });
+
+  assertEquals(map.posted, []);
+  assertEquals(env.requests.map((request) => [request.rmm_n, request.rmm_s]), [["Film", "0"]]);
+});
+
+Deno.test("a stream that is put together in the browser is named by the page, as its address says nothing", () => {
+  const stream = player({}, { currentSrc: "blob:https://example.org/1daf2781-ee9f-48d8" });
+  const env = load({ players: [stream], title: "Council meeting 12 November" });
+
+  assertEquals(env.requests[0].rmm_n, "Council meeting 12 November");
+
+  const shared = load({ players: [stream], title: "Council meeting 12 November | The municipality", shared: "Council meeting 12 November" });
+  assertEquals(shared.requests[0].rmm_n, "Council meeting 12 November");
+});
+
+Deno.test("a player that a script adds to the page is seen without being played", () => {
+  const players = [];
+  const env = load({ players });
+  assertEquals(env.requests.length, 0);
+
+  players.push(player({ title: "Added by a script" }));
+  env.pageChanges();
+  env.pageChanges();
+  env.wait();
+
+  assertEquals(env.requests.map((request) => [request.rmm_n, request.rmm_s]), [["Added by a script", "0"]]);
+});
+
+Deno.test("a player that is given another video starts over as that video", () => {
+  const attributes = { title: "First" };
+  const video = player(attributes);
+  const env = load({ players: [video] });
+  env.play(video, 0, 10);
+
+  attributes.title = "Second";
+  env.fire("emptied", video);
+  env.wait();
+  env.play(video, 0, 5);
+  env.fire("pause", video);
+
+  assertEquals(env.requests.map((request) => [request.rmm_n, request.rmm_i, request.rmm_s, request.rmm_t]), [
+    ["First", "0", "0", "0"], ["First", "0", "1", "0"], ["First", "0", "1", "10"],
+    ["Second", "1", "0", "0"], ["Second", "1", "1", "0"], ["Second", "1", "1", "5"],
+  ]);
+});
+
+Deno.test("a played video that is taken off the page is sent, and makes room for another", () => {
+  const players = Array.from({ length: 20 }, (_, i) => player({ title: "Video " + i }));
+  const env = load({ players });
+  env.play(players[0], 0, 4);
+
+  players.shift();
+  players.push(player({ title: "Next page" }));
+  env.pageChanges();
+  env.wait();
+
+  assertEquals(env.requests.slice(-2).map((request) => [request.rmm_n, request.rmm_i, request.rmm_t]), [["Video 0", "0", "4"], ["Next page", "20", "0"]]);
 });

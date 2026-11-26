@@ -1,3 +1,14 @@
+// In the visit log.
+.rebelMediaAction .rebelMediaActionPlayed {
+  display: block;
+  color: @theme-color-text-light;
+}
+
+// On a dashboard and in an exported widget there is no card around the page to give it room.
+.widget .rebelMedia {
+  padding: 0 15px 15px;
+}
+
 @rebelMediaAll: #1f8f86;
 @rebelMediaOne: #c98a1b;
 
@@ -173,7 +184,13 @@
 
   .rebelMediaPickedName {
     margin: 30px 0 0;
+    // A dashboard gives every heading in a widget a padding of its own.
+    padding: 0 !important;
     font-size: 18px;
+  }
+
+  .rebelMediaPickedFacts {
+    margin: 4px 0 0;
   }
 
   .rebelMediaDetail {
@@ -211,7 +228,8 @@
     }
   }
 
-  .rebelMediaPages {
+  .rebelMediaPages,
+  .rebelMediaDevices {
     font-variant-numeric: tabular-nums;
 
     th,

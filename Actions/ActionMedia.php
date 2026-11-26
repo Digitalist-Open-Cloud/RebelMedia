@@ -10,6 +10,7 @@
 namespace Piwik\Plugins\RebelMedia\Actions;
 
 use Piwik\Date;
+use Piwik\Plugin\Manager;
 use Piwik\Plugins\RebelMedia\Dao\LogMedia;
 use Piwik\Plugins\RebelMedia\Tracker\MediaReport;
 use Piwik\Tracker\Action;
@@ -32,7 +33,11 @@ class ActionMedia extends Action
 
     public static function shouldHandle(Request $request)
     {
-        return array_key_exists(MediaReport::PARAMETER, $request->getParams());
+        $params = $request->getParams();
+
+        // The media parameters of Matomo are left to the plugin of Matomo when a site has it.
+        return array_key_exists(MediaReport::PARAMETER, $params)
+            || (array_key_exists(MediaReport::MATOMO_PARAMETER, $params) && !Manager::getInstance()->isPluginActivated('MediaAnalytics'));
     }
 
     protected function getActionsToLookup()

@@ -36,7 +36,7 @@ class MediaReportTest extends TestCase
 
         $this->assertSame([
             'idpageview' => 'aB12cd',
-            'media_index' => 3,
+            'media_key' => '3',
             'media_name' => 'Episode 14',
             'kind' => MediaReport::AUDIO,
             'player' => 'html5',
@@ -71,7 +71,7 @@ class MediaReportTest extends TestCase
         ]);
 
         $this->assertSame(150, mb_strlen($media['media_name']));
-        $this->assertSame('', $media['player']);
+        $this->assertSame('script', $media['player']);
         $this->assertSame(86400, $media['length']);
         $this->assertSame(0, $media['time_watched']);
         $this->assertSame(0xFFFFF, $media['parts']);
@@ -85,6 +85,77 @@ class MediaReportTest extends TestCase
 
         $this->assertSame(150, strlen($media['media_name']));
         $this->assertStringStartsWith('&lt;', $media['media_name']);
+    }
+
+    public function testAnImpressionSentWithTheMediaParametersOfMatomoIsRead()
+    {
+        $media = MediaReport::fromRequestParams([
+            'ma_id' => '8C1gOQ',
+            'ma_ti' => 'Episode 14',
+            'ma_re' => 'https://player.example.org/audio/episode-14.mp3',
+            'ma_mt' => 'audio',
+            'ma_pn' => 'ExoPlayer',
+            'ma_st' => '0',
+            'ma_le' => '1710',
+            'ma_ps' => '0',
+            'url' => 'http://example.org/podcast?utm=x',
+        ]);
+
+        $this->assertSame([
+            'idpageview' => '',
+            'media_key' => 'ma8C1gOQ',
+            'media_name' => 'Episode 14',
+            'kind' => MediaReport::AUDIO,
+            'player' => 'exoplayer',
+            'length' => 1710,
+            'played' => 0,
+            'time_to_play' => 0,
+            'time_watched' => 0,
+            'parts' => 0,
+            'page_url' => 'http://example.org/podcast',
+        ], $media);
+    }
+
+    public function testAPlaySentWithTheMediaParametersOfMatomoHasThePartsOfItsPositions()
+    {
+        $media = MediaReport::fromRequestParams([
+            'ma_id' => '8C1gOQ',
+            'ma_re' => 'https://player.example.org/video/Council%20meeting.mp4?token=abc',
+            'ma_mt' => 'video',
+            'ma_st' => '25',
+            'ma_ttp' => '12',
+            'ma_le' => '100',
+            'ma_ps' => '96',
+            'ma_se' => '5,10,15,20,100,x,250',
+            'ma_w' => '500', 'ma_h' => '300', 'ma_fs' => '1',
+            'pv_id' => 'aB12cd',
+        ]);
+
+        $this->assertSame('Council meeting', $media['media_name']);
+        $this->assertSame(MediaReport::VIDEO, $media['kind']);
+        $this->assertSame([1, 12, 25, 100], [$media['played'], $media['time_to_play'], $media['time_watched'], $media['length']]);
+        // The seconds up to 20 are the first four parts of twenty, and 96 and 100 are in the last.
+        $this->assertSame(0b1111 | 1 << 19, $media['parts']);
+        $this->assertSame('', $media['idpageview']);
+    }
+
+    public function testAPlayWithoutALengthHasNoParts()
+    {
+        $media = MediaReport::fromRequestParams(['ma_id' => 'a', 'ma_ti' => 'Live', 'ma_st' => '40', 'ma_ps' => '40', 'ma_se' => '5,10']);
+
+        $this->assertSame([1, 40, 0], [$media['played'], $media['time_watched'], $media['parts']]);
+    }
+
+    public function testAnIdThatIsLongOrHasOtherSignsIsStoredAsAKeyOfItsOwn()
+    {
+        $key = function ($id) {
+            return MediaReport::fromRequestParams(['ma_id' => $id, 'ma_ti' => 'Intro'])['media_key'];
+        };
+
+        $this->assertSame('ma' . md5('a b'), $key('a b'));
+        $this->assertSame('ma' . md5(str_repeat('a', 39)), $key(str_repeat('a', 39)));
+        $this->assertSame('ma42', $key(42));
+        $this->assertNotSame($key("x' OR 1=1"), $key("x' OR 1=2"));
     }
 
     /**
@@ -101,9 +172,13 @@ class MediaReportTest extends TestCase
             [[]],
             [['rmm_n' => '  ']],
             [['rmm_n' => ['a']]],
-            [['rmm_n' => 'Intro', 'rmm_i' => '20']],
+            [['rmm_n' => 'Intro', 'rmm_i' => '256']],
             [['rmm_n' => 'Intro', 'rmm_i' => '-1']],
             [['rmm_n' => 'Intro', 'rmm_i' => 'first']],
+            [['ma_id' => '', 'ma_ti' => 'Intro']],
+            [['ma_id' => ['a'], 'ma_ti' => 'Intro']],
+            [['ma_id' => 'a']],
+            [['ma_ti' => 'Intro']],
         ];
     }
 }

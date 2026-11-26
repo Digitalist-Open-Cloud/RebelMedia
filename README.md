@@ -27,19 +27,27 @@ A website that loads the tracker through Matomo Tag Manager is covered too.
 
 ## What is tracked
 
-Every `<video>` and `<audio>` element on a page, up to 20 on a page. One that is added after the
-page was loaded is tracked when it is played.
+Every `<video>` and `<audio>` element on a page, and every embedded player of YouTube and Vimeo,
+up to 20 on a page at a time. Players that a script adds, replaces or takes away after the page
+was loaded are followed too, as on a website that changes pages without loading a new one.
 
-Players that are not such elements, like an embedded YouTube or Vimeo player, are not tracked.
+A YouTube player tells what it does only when its address has `enablejsapi=1`. When it is
+missing the tracker adds it, which loads the player once more. Put it in the address yourself to
+avoid that. Other embedded players are not tracked.
 
 A video or recording is named by the first of these that it has: the attribute
-`data-rebel-media`, its `title`, its `aria-label`, the name of its file without the ending. Give
-it a name of your own when the file name says little, or when the same video has different files
-on different pages:
+`data-rebel-media`, its `title`, its `aria-label`, the name of its file without the ending. An
+embedded player is named by `data-rebel-media`, or else by the title YouTube or Vimeo has for the
+video. A stream that the player puts together in the browser, as with HLS, has no file to be
+named by, and is named by the title of the page. Give a video a name of your own when the file name says little, or when the same video
+has different files on different pages:
 
 ```html
 <video controls src="/media/v-2291.mp4" data-rebel-media="How to apply for a building permit"></video>
 ```
+
+An embedded player that is reached through an address of your own is tracked when it is marked
+with the service it is from, `data-rebel-player="youtube"` or `data-rebel-player="vimeo"`.
 
 To leave one out:
 
@@ -49,6 +57,43 @@ To leave one out:
 
 A silent video that starts by itself and has no controls is taken as decoration and left out.
 
+## Tracking without the JavaScript tracker
+
+An app, or a player the JavaScript tracker does not know, can report what it plays to Matomo's
+HTTP Tracking API, `matomo.php`. The plugin reads the media parameters that Matomo documents for
+that API, so a tracker or player that already sends them needs no change:
+
+| Parameter | What it is |
+|---|---|
+| `ma_id` | An ID for the play, the same in every request about it. Required |
+| `ma_ti` | The name. Without it the video or recording is named by the file in `ma_re` |
+| `ma_re` | The address of the video or recording |
+| `ma_mt` | `video` or `audio` |
+| `ma_pn` | The name of the player |
+| `ma_le` | The length in seconds |
+| `ma_st` | The seconds played so far. `0` for a video or recording that was seen and not played |
+| `ma_ttp` | The seconds before play was pressed |
+| `ma_ps` | The position now, in seconds |
+| `ma_se` | The positions played since the last request, in steps of five seconds: `5,10,15` |
+
+`ma_w`, `ma_h` and `ma_fs` are accepted and not stored.
+
+Send one request when the video or recording is seen, and then one every ten seconds or so while
+it plays, and when it stops:
+
+```sh
+curl "https://matomo.example.org/matomo.php?idsite=<ID>&rec=1&url=https%3A%2F%2Fexample.org%2Ffilm\
+&ma_id=8C1gOQ&ma_ti=Our%20film&ma_mt=video&ma_le=100&ma_st=0"
+curl "https://matomo.example.org/matomo.php?idsite=<ID>&rec=1&url=https%3A%2F%2Fexample.org%2Ffilm\
+&ma_id=8C1gOQ&ma_ti=Our%20film&ma_mt=video&ma_le=100&ma_st=10&ma_ttp=4&ma_ps=10&ma_se=5,10"
+```
+
+The requests are not counted as page views. They can be sent in bulk and with the other
+parameters of the API, such as `cid`, `uid` and `cdt`, as any tracking request.
+
+When Matomo's own Media Analytics plugin is active on the same Matomo, these parameters are left
+to it, and this plugin tracks only through its JavaScript tracker.
+
 ## The page
 
 "Media" in the reporting menu has the page "Video and audio", for the period and the segment
@@ -57,8 +102,25 @@ picked in Matomo.
 - **Of 100.** How many of 100 who saw a video or recording pressed play, and how many of 100 who
   pressed play were there halfway and at the end.
 - **The list.** A row for each video or recording, the most seen first.
-- **The picked one.** Pick a row to see its curve next to all videos and recordings, the pages it
-  is on, and its plays in the latest twelve periods.
+- **The picked one.** Pick a row to see its curve next to all videos and recordings, how long
+  visitors wait before they press play, its plays in the latest twelve periods, the pages it is
+  on and the kinds of device it is seen on.
+
+## The table
+
+"Table" under "Media" has the same videos and recordings as a report of Matomo's own kind. Use it
+to export them, to put them in an emailed report, and to follow a row over time. Open a row to
+see the pages it is on.
+
+## The visit log and segments
+
+The visit log shows the videos and recordings a visitor played, with how much of them.
+
+Two segments narrow any other report of Matomo:
+
+- **Video or recording** (`mediaName`): the visits that saw it.
+- **Played a video or recording** (`mediaPlayed`): `mediaPlayed==1` for the visits that played
+  one, `mediaPlayed==0` for those that saw one and did not play it.
 
 ## What counts
 
@@ -72,12 +134,16 @@ picked in Matomo.
 
 ## API
 
-`RebelMedia.getMedia` gives a row for each video or recording, and `RebelMedia.getPages` the
-pages of one of them, by the `idsubdatatable` of its row.
+`RebelMedia.getMedia` gives a row for each video or recording. For one of them,
+`RebelMedia.getPages` gives its pages, by the `idsubdatatable` of its row, and
+`RebelMedia.getDevices` its kinds of device, by its name.
 
 ```
 ?module=API&method=RebelMedia.getMedia&idSite=1&period=month&date=today&format=json
 ```
+
+The rates and average times come as texts, such as `66.67%`. Add `format_metrics=0` to get them
+as numbers.
 
 ## Privacy
 
@@ -93,6 +159,6 @@ page, what follows `?` and `#` is not stored.
 deno test --allow-read tests/js
 ```
 
-`tests/demo` is a small website with a video, a recording far down a page and a podcast, to try
-the tracker on. Open `plugins/RebelMedia/tests/demo/index.html?site=<ID>` on the address of
+`tests/demo` is a small website with a video, a recording far down a page, a podcast and
+embedded players, to try the tracker on. Open `plugins/RebelMedia/tests/demo/index.html?site=<ID>` on the address of
 Matomo, with the ID of the website in Matomo to track to.

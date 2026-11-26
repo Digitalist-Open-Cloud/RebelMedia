@@ -53,8 +53,8 @@ class SiteWithMedia extends Fixture
     {
         $permit = ['rmm_l' => 200];
         $podcast = ['rmm_k' => 'a', 'rmm_l' => 600];
-        self::trackMedia(self::startVisit(1, $day), self::PERMIT, $permit + ['rmm_s' => 1, 'rmm_t' => 200, 'rmm_b' => self::ALL]);
-        self::trackMedia(self::startVisit(1, $day), self::PERMIT, $permit + ['rmm_s' => 1, 'rmm_t' => 100, 'rmm_b' => self::HALF]);
+        self::trackMedia(self::startVisit(1, $day), self::PERMIT, $permit + ['rmm_s' => 1, 'rmm_w' => 8, 'rmm_t' => 200, 'rmm_b' => self::ALL]);
+        self::trackMedia(self::startVisit(1, $day), self::PERMIT, $permit + ['rmm_s' => 1, 'rmm_w' => 4, 'rmm_t' => 100, 'rmm_b' => self::HALF]);
         self::trackMedia(self::startVisit(1, $day), self::PERMIT, $permit);
         self::trackMedia(self::startVisit(1, $day), self::PODCAST, $podcast + ['rmm_s' => 1, 'rmm_t' => 300, 'rmm_b' => self::HALF]);
         self::trackMedia(self::startVisit(1, $day), self::PODCAST, $podcast + ['rmm_s' => 1, 'rmm_t' => 60, 'rmm_b' => self::TENTH]);
@@ -63,13 +63,16 @@ class SiteWithMedia extends Fixture
     /**
      * A new visitor with one page view, a minute before what is tracked next.
      */
-    public static function startVisit(int $idSite, string $day = self::DAY): \MatomoTracker
+    public static function startVisit(int $idSite, string $day = self::DAY, string $userAgent = ''): \MatomoTracker
     {
         $tracker = self::getTracker($idSite, $day . ' 10:00:00', true, true);
         $tracker->setTokenAuth(self::getTokenAuth());
         $tracker->setNewVisitorId();
         // Matomo takes requests from one address for one visit.
         $tracker->setIp('10.0.0.' . (1 + self::$visits++));
+        if ($userAgent !== '') {
+            $tracker->setUserAgent($userAgent);
+        }
         $tracker->setUrl('http://example.org/watch?token=secret');
         $tracker->setPageviewId('first');
         self::checkResponse($tracker->doTrackPageView('Watch'));

@@ -10,11 +10,14 @@
 namespace Piwik\Plugins\RebelMedia\Dao;
 
 use Piwik\Common;
+use Piwik\Date;
 use Piwik\Db;
 use Piwik\DbHelper;
 
 /**
  * One row for each video or recording a visitor had in a page view, with how much of it they played.
+ * `media_key` tells the videos of a page view apart: the number the tracker of the plugin gave
+ * the player, or the ID another tracker gave the play.
  */
 class LogMedia
 {
@@ -23,6 +26,8 @@ class LogMedia
     // A video or recording is cut in this many parts of equal length. `parts` has a bit for each
     // part that was played, the first part in the lowest bit.
     public const PARTS = 20;
+
+    private const DAYS_OF_SUGGESTIONS = 60;
 
     public function install(): void
     {
@@ -33,7 +38,7 @@ class LogMedia
             `idvisitor` BINARY(8) NOT NULL,
             `server_time` DATETIME NOT NULL,
             `idpageview` CHAR(6) NOT NULL,
-            `media_index` TINYINT UNSIGNED NOT NULL,
+            `media_key` VARCHAR(40) NOT NULL,
             `media_name` VARCHAR(150) NOT NULL,
             `kind` TINYINT UNSIGNED NOT NULL,
             `player` VARCHAR(20) NOT NULL DEFAULT '',
@@ -44,7 +49,7 @@ class LogMedia
             `parts` INT UNSIGNED NOT NULL DEFAULT 0,
             `page_url` VARCHAR(500) NOT NULL DEFAULT '',
             PRIMARY KEY (`idlog`),
-            UNIQUE KEY `media_of_pageview` (`idvisit`, `idpageview`, `media_index`),
+            UNIQUE KEY `media_of_pageview` (`idvisit`, `idpageview`, `media_key`),
             KEY `site_time` (`idsite`, `server_time`)
         ");
     }
@@ -56,7 +61,7 @@ class LogMedia
 
     /**
      * Stores a video or recording of a page view, or brings the row it has up to date. What was
-     * played stays played.
+     * played stays played. The name is the latest, as a player in a frame tells its name late.
      *
      * @param array<string, mixed> $row
      */
@@ -66,6 +71,7 @@ class LogMedia
         $sql = sprintf(
             'INSERT INTO %s (%s) VALUES (%s)
              ON DUPLICATE KEY UPDATE
+                media_name = VALUES(media_name),
                 length = GREATEST(length, VALUES(length)),
                 played = GREATEST(played, VALUES(played)),
                 time_to_play = IF(time_to_play > 0, time_to_play, VALUES(time_to_play)),
@@ -84,6 +90,44 @@ class LogMedia
     public function countForVisit($idVisit): int
     {
         return (int) Db::fetchOne('SELECT COUNT(*) FROM ' . $this->table() . ' WHERE idvisit = ?', [$idVisit]);
+    }
+
+    /**
+     * The names of the videos and recordings of a website that were seen most in the last days,
+     * as they are stored.
+     *
+     * @return string[]
+     */
+    public function getMostSeenNames(int $idSite, int $limit): array
+    {
+        return array_column(Db::fetchAll(
+            'SELECT media_name FROM ' . $this->table() . '
+              WHERE idsite = ? AND server_time > ?
+              GROUP BY media_name ORDER BY COUNT(*) DESC, media_name LIMIT ' . max(1, $limit),
+            [$idSite, Date::now()->subDay(self::DAYS_OF_SUGGESTIONS)->getDatetime()]
+        ), 'media_name');
+    }
+
+    /**
+     * The videos and recordings that were played in the given visits.
+     *
+     * @param array<int|string> $idVisits
+     * @return array<int, array<string, mixed>>
+     */
+    public function getPlayedMediaOfVisits(array $idVisits): array
+    {
+        $idVisits = array_map('intval', $idVisits);
+        if (!$idVisits) {
+            return [];
+        }
+
+        return Db::fetchAll(
+            'SELECT idvisit, server_time, media_name, kind, length, time_watched
+               FROM ' . $this->table() . '
+              WHERE idvisit IN (' . Common::getSqlStringFieldsArray($idVisits) . ') AND played = 1
+              ORDER BY idlog',
+            $idVisits
+        );
     }
 
     private function table(): string

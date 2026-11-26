@@ -24,6 +24,24 @@
         "StillAt": "%1$s: %2$s still there",
         "PlaysOverTime": "Plays over time",
         "PagesItIsOn": "Pages it is on",
-        "Page": "Page"
+        "Page": "Page",
+        "Names": "Videos and recordings",
+        "DimensionPlayed": "Played a video or recording",
+        "VisitLogPlayedOf": "played %1$s of %2$s",
+        "VisitLogPlayed": "played %s",
+        "KindsOfDevice": "Kinds of device",
+        "Device": "Kind of device",
+        "PressPlayAfter": "Those who play it press play %s after they see it, on average.",
+        "Table": "Table",
+        "Kind": "Kind",
+        "Length": "Length",
+        "TimeToPlay": "Time before play, average",
+        "MediaReportDocumentation": "The videos and recordings of the website as a table. Open a row to see the pages it is on. The page \"Video and audio\" shows the same numbers with the curve of each video.",
+        "SeenDocumentation": "The page views in which at least half of the player was on the screen, or in which it was played.",
+        "PlaysDocumentation": "The page views in which it was started. Playing it twice in one page view is one play.",
+        "PlayedDocumentation": "The share of the page views it was seen in, in which it was played.",
+        "TimeToPlayDocumentation": "The average time from when a visitor saw the player until they pressed play.",
+        "TimeWatchedDocumentation": "The average time of the video or recording that was played in a play. What is jumped over does not count.",
+        "FinishedDocumentation": "The share of the plays that played some of the last twentieth of the video or recording."
     }
 }

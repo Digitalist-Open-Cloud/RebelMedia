@@ -10,10 +10,9 @@
 namespace Piwik\Plugins\RebelMedia;
 
 use Piwik\Archive;
+use Piwik\Common;
 use Piwik\DataTable;
-use Piwik\DataTable\Row;
 use Piwik\Piwik;
-use Piwik\Plugins\RebelMedia\Dao\LogMedia;
 use Piwik\Plugins\RebelMedia\RecordBuilders\Media;
 use Piwik\Plugins\RebelMedia\Tracker\MediaReport;
 
@@ -25,10 +24,14 @@ use Piwik\Plugins\RebelMedia\Tracker\MediaReport;
 class API extends \Piwik\Plugin\API
 {
     /**
-     * A row for each video or recording, the most seen first: kind (video or audio), length in
-     * seconds, nb_impressions for the page views it was seen in, nb_plays, play_rate,
-     * sum_time_watched and avg_time_watched in seconds, and finish_rate for the plays that had
-     * its last part. nb_part_0 to nb_part_19 are the plays that had each twentieth of it.
+     * A row for each video or recording, the most seen first: media_kind (video or audio),
+     * media_length in seconds, nb_media_impressions for the page views it was seen in,
+     * nb_media_plays, and nb_media_part_0 to nb_media_part_19 for the plays that had each
+     * twentieth of it. Its subtable is getPages.
+     *
+     * Asked for through the API it also has media_play_rate, avg_media_time_watched and
+     * avg_media_time_to_play in seconds, and media_finish_rate for the plays that had its last
+     * part. They are numbers with format_metrics=0 and texts otherwise.
      *
      * @param int $idSite
      * @param string $period
@@ -41,19 +44,21 @@ class API extends \Piwik\Plugin\API
         Piwik::checkUserHasViewAccess($idSite);
 
         $table = Archive::createDataTableFromArchive(Media::RECORD, $idSite, $period, $date, $segment);
-        $table->filter('Sort', ['nb_impressions', 'desc']);
-        $table->queueFilter(function (DataTable $table) {
-            foreach ($table->getRows() as $row) {
-                self::addRates($row);
-            }
+        $table->filter('Sort', ['nb_media_impressions', 'desc']);
+        // For the row of totals: the kind and the length of the rows can not be added up.
+        $table->filter(function (DataTable $table) {
+            $table->setMetadata(DataTable::COLUMN_AGGREGATION_OPS_METADATA_NAME, ['media_kind' => 'skip', 'media_length' => 'skip']);
         });
+        $table->queueFilter('ColumnCallbackReplace', ['media_kind', function ($kind) {
+            return (int) $kind === MediaReport::AUDIO ? 'audio' : 'video';
+        }]);
 
         return $table;
     }
 
     /**
      * The pages a video or recording was on, the page it was seen most on first, with
-     * nb_impressions and nb_plays.
+     * nb_media_impressions and nb_media_plays.
      *
      * @param int $idSite
      * @param string $period
@@ -67,21 +72,43 @@ class API extends \Piwik\Plugin\API
         Piwik::checkUserHasViewAccess($idSite);
 
         $table = Archive::createDataTableFromArchive(Media::RECORD, $idSite, $period, $date, $segment, false, false, $idSubtable);
-        $table->filter('Sort', ['nb_impressions', 'desc']);
+        $table->filter('Sort', ['nb_media_impressions', 'desc']);
 
         return $table;
     }
 
-    private static function addRates(Row $row): void
+    /**
+     * The kinds of device a video or recording was seen on, the most seen first, with
+     * nb_media_impressions and nb_media_plays.
+     *
+     * @param int $idSite
+     * @param string $period
+     * @param string $date
+     * @param string $name the label of the row of getMedia
+     * @param string|bool $segment
+     * @return DataTable|DataTable\Map
+     */
+    public function getDevices($idSite, $period, $date, $name, $segment = false)
     {
-        $plays = (int) $row->getColumn('nb_plays');
-        $impressions = (int) $row->getColumn('nb_impressions');
-        $last = (int) $row->getColumn(Media::getPartColumn(LogMedia::PARTS - 1));
+        Piwik::checkUserHasViewAccess($idSite);
 
-        $row->setColumn('kind', (int) $row->getColumn('kind') === MediaReport::AUDIO ? 'audio' : 'video');
-        $row->setColumn('play_rate', $impressions ? round($plays / $impressions, 3) : 0);
-        $row->setColumn('avg_time_watched', $plays ? (int) round($row->getColumn('sum_time_watched') / $plays) : 0);
-        $row->setColumn('finish_rate', $plays ? round($last / $plays, 3) : 0);
-        $row->deleteColumn('sum_time_to_play');
+        // The name comes encoded for HTML through the API and as it is from PHP. It is stored encoded.
+        $prefix = Common::sanitizeInputValue(Common::unsanitizeInputValue((string) $name)) . Media::SEPARATOR;
+
+        $table = Archive::createDataTableFromArchive(Media::DEVICES, $idSite, $period, $date, $segment);
+        $table->filter(function (DataTable $table) use ($prefix) {
+            foreach ($table->getRows() as $id => $row) {
+                $label = (string) $row->getColumn('label');
+                if (strpos($label, $prefix) === 0) {
+                    $row->setColumn('label', substr($label, strlen($prefix)));
+                } else {
+                    $table->deleteRow($id);
+                }
+            }
+        });
+        $table->filter('Sort', ['nb_media_impressions', 'desc']);
+        $table->filter('ColumnCallbackReplace', ['label', 'Piwik\\Plugins\\DevicesDetection\\getDeviceTypeLabel']);
+
+        return $table;
     }
 }

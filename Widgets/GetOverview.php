@@ -20,15 +20,17 @@ use Piwik\Widget\WidgetConfig;
 
 /**
  * The page of videos and recordings. Its script asks the API for them.
+ *
+ * Not named GetMedia: the report of that name has the address a widget of that name would have.
  */
-class GetMedia extends Widget
+class GetOverview extends Widget
 {
     // The periods the plays of a video are shown over, the one of the page included.
     private const PERIODS_OVER_TIME = 12;
 
     private const TEXTS = [
         'tilePlayed', 'tileHalf', 'tileEnd', 'sayUnplayed', 'sayLost', 'sayKept', 'name', 'video', 'audio',
-        'seen', 'played', 'plays', 'timeWatched', 'finished', 'stillWatching', 'allMedia', 'stillAt', 'page',
+        'seen', 'played', 'plays', 'timeWatched', 'finished', 'stillWatching', 'allMedia', 'stillAt', 'page', 'device', 'pressPlayAfter',
     ];
 
     public static function configure(WidgetConfig $config)

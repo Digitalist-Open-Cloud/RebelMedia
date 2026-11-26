@@ -31,7 +31,7 @@ describe('RebelMedia', function () {
             return [...category.querySelectorAll('ul a')].map((link) => link.textContent.trim()).slice(1);
         });
 
-        expect(menu).to.deep.equal(['Video and audio']);
+        expect(menu).to.deep.equal(['Video and audio', 'Table']);
     });
 
     it('should tell how many of 100 pressed play and stayed', async function () {
@@ -59,6 +59,7 @@ describe('RebelMedia', function () {
 
     it('should draw the curve of the most seen video and of the row that is picked', async function () {
         expect(await texts('.rebelMediaPicked')).to.deep.equal(['How to apply for a building permit']);
+        expect(await texts('.rebelMediaPickedFacts')).to.deep.equal(['Those who play it press play 0:06 after they see it, on average.']);
         const first = await curveOfPicked();
 
         await page.click('.rebelMediaList tbody tr:nth-child(2)');
@@ -72,10 +73,31 @@ describe('RebelMedia', function () {
         await page.waitForNetworkIdle();
 
         expect(await texts('.rebelMediaPickedName')).to.deep.equal(['The podcast']);
-        expect(await texts('.rebelMediaPages tbody tr')).to.deep.equal(['http://example.org/watch 2 2']);
+        expect(await texts('.rebelMediaPages tbody tr')).to.deep.equal(['http://example.org/watch 2 100% 2']);
+        expect(await texts('.rebelMediaDevices tbody tr')).to.deep.equal(['Desktop 2 100% 2']);
         const bars = await page.evaluate(() => [...document.querySelectorAll('.rebelMediaBars rect title')].map((title) => title.textContent));
         expect(bars.length).to.equal(12);
         expect(bars.slice(-2)).to.deep.equal(['2024-03-04: 0', '2024-03-05: 2']);
+    });
+
+    it('should have the videos and recordings as a table of Matomo, with the pages under a row', async function () {
+        const params = 'idSite=1&period=day&date=2024-03-05';
+        await page.goto(`?module=CoreHome&action=index&${params}#?${params}&category=RebelMedia_Media&subcategory=RebelMedia_Table`);
+        await page.waitForSelector('table.dataTable tbody tr');
+        await page.waitForNetworkIdle();
+
+        expect(await texts('table.dataTable thead th')).to.deep.equal([
+            'Video or recording', 'Kind', 'Length', 'Seen', 'Played', 'Plays', 'Time before play, average', 'Time played, average', 'There at the end',
+        ]);
+        expect(await texts('table.dataTable tbody tr')).to.deep.equal([
+            'How to apply for a building permit Video 3 min 20s 3 66.67% 2 6s 2 min 30s 50%',
+            'The podcast Audio 10 min 0s 2 100% 2 0s 3 min 0s 0%',
+        ]);
+
+        await page.click('table.dataTable tbody tr.subDataTable:first-child td.label');
+        await page.waitForSelector('table.dataTable tbody tr.subDataTableContainer td.label, table.dataTable tr[class*="level1"]');
+        await page.waitForNetworkIdle();
+        expect((await texts('table.dataTable tbody tr')).join(' | ')).to.contain('http://example.org/watch 3 66.67% 2');
     });
 
     it('should say so when a website has no videos or recordings', async function () {

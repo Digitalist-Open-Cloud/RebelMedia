@@ -54,14 +54,14 @@
     function still(row) {
         var shares = [];
         for (var part = 0; part < PARTS; part++) {
-            shares.push(row.nb_plays ? Math.min(1, (row['nb_part_' + part] || 0) / row.nb_plays) : 0);
+            shares.push(row.nb_media_plays ? Math.min(1, (row['nb_media_part_' + part] || 0) / row.nb_media_plays) : 0);
         }
         return shares;
     }
 
     // All videos and recordings as if they were one.
     function sum(rows) {
-        var all = { nb_impressions: 0, nb_plays: 0 };
+        var all = { nb_media_impressions: 0, nb_media_plays: 0 };
         rows.forEach(function (row) {
             Object.keys(row).forEach(function (column) {
                 if (/^nb_/.test(column)) {
@@ -82,7 +82,7 @@
         var shares = still(all);
         var box = root.querySelector('.rebelMediaTiles');
         box.textContent = '';
-        [[all.nb_impressions ? all.nb_plays / all.nb_impressions : 0, texts.tilePlayed], [shares[HALF], texts.tileHalf], [shares[PARTS - 1], texts.tileEnd]].forEach(function (one) {
+        [[all.nb_media_impressions ? all.nb_media_plays / all.nb_media_impressions : 0, texts.tilePlayed], [shares[HALF], texts.tileHalf], [shares[PARTS - 1], texts.tileEnd]].forEach(function (one) {
             var tile = box.appendChild(el('div', 'rebelMediaTile'));
             tile.appendChild(el('strong', '', number(100 * one[0])));
             tile.appendChild(el('span', '', one[1]));
@@ -93,12 +93,12 @@
         var by = function (list, value) {
             return list.slice().sort(function (a, b) { return value(b) - value(a); })[0];
         };
-        var unplayed = by(rows, function (row) { return row.nb_impressions - row.nb_plays; });
-        if (unplayed.nb_impressions > unplayed.nb_plays) {
-            say.appendChild(el('p', '', texts.sayUnplayed.replace('%1$s', unplayed.label).replace('%2$s', number(unplayed.nb_impressions))
-                .replace('%3$s', percent(unplayed.nb_plays / unplayed.nb_impressions))));
+        var unplayed = by(rows, function (row) { return row.nb_media_impressions - row.nb_media_plays; });
+        if (unplayed.nb_media_impressions > unplayed.nb_media_plays) {
+            say.appendChild(el('p', '', texts.sayUnplayed.replace('%1$s', unplayed.label).replace('%2$s', number(unplayed.nb_media_impressions))
+                .replace('%3$s', percent(unplayed.nb_media_plays / unplayed.nb_media_impressions))));
         }
-        var played = rows.filter(function (row) { return row.nb_plays && row.length; });
+        var played = rows.filter(function (row) { return row.nb_media_plays && row.media_length; });
         var lost = by(played, function (row) { return -still(row)[TENTH]; });
         var kept = by(played, function (row) { return still(row)[PARTS - 1]; });
         if (played.length > 1 && lost !== kept) {
@@ -126,17 +126,17 @@
 
             var name = tr.appendChild(el('td'));
             name.appendChild(el('strong', '', row.label));
-            name.appendChild(el('small', '', texts[row.kind] + (row.length ? ' · ' + time(row.length) : '')));
+            name.appendChild(el('small', '', texts[row.media_kind] + (row.media_length ? ' · ' + time(row.media_length) : '')));
 
-            tr.appendChild(el('td', '', number(row.nb_impressions)));
-            var rate = tr.appendChild(el('td', '', percent(row.play_rate)));
-            rate.appendChild(el('span', 'rebelMediaBar')).appendChild(el('i')).style.width = 100 * row.play_rate + '%';
-            tr.appendChild(el('td', '', number(row.nb_plays)));
-            tr.appendChild(el('td', '', row.nb_plays ? time(row.avg_time_watched) : ''));
-            tr.appendChild(el('td', '', row.nb_plays && row.length ? percent(row.finish_rate) : ''));
+            tr.appendChild(el('td', '', number(row.nb_media_impressions)));
+            var rate = tr.appendChild(el('td', '', percent(row.media_play_rate)));
+            rate.appendChild(el('span', 'rebelMediaBar')).appendChild(el('i')).style.width = 100 * row.media_play_rate + '%';
+            tr.appendChild(el('td', '', number(row.nb_media_plays)));
+            tr.appendChild(el('td', '', row.nb_media_plays ? time(row.avg_media_time_watched) : ''));
+            tr.appendChild(el('td', '', row.nb_media_plays && row.media_length ? percent(row.media_finish_rate) : ''));
 
             var spark = tr.appendChild(el('td'));
-            if (row.nb_plays && row.length) {
+            if (row.nb_media_plays && row.media_length) {
                 var chart = spark.appendChild(svg('svg', { viewBox: '0 0 96 26', 'aria-hidden': 'true' }));
                 chart.appendChild(polyline(still(row), index === state.picked ? 'rebelMediaOne' : 'rebelMediaSpark',
                     function (part) { return 2 + part * 92 / (PARTS - 1); }, function (share) { return 24 - 22 * share; }));
@@ -168,7 +168,7 @@
         var x = function (part) { return left + part * (width - left - right) / (PARTS - 1); };
         var y = function (share) { return top + (height - top - bottom) * (1 - share); };
         // Where a part begins: as time when the length is known.
-        var at = function (part) { return picked.length ? time(picked.length * part / PARTS) : percent(part / PARTS); };
+        var at = function (part) { return picked.media_length ? time(picked.media_length * part / PARTS) : percent(part / PARTS); };
 
         var chart = svg('svg', { viewBox: '0 0 ' + width + ' ' + height, role: 'img', 'aria-label': state.texts.stillWatching + ': ' + picked.label });
         [0, 0.5, 1].forEach(function (share) {
@@ -201,6 +201,7 @@
         parameters.module = 'API';
         parameters.method = 'RebelMedia.' + method;
         parameters.format = 'json';
+        parameters.format_metrics = 0;
         ajax.addParams(parameters, 'get');
         ajax.setFormat('json');
         ajax.setCallback(function (answer) {
@@ -214,7 +215,7 @@
     // The plays of the picked video in each of the latest periods, as bars.
     function drawOverTime(root, periods) {
         var names = Object.keys(periods);
-        var plays = names.map(function (name) { return periods[name][0] ? periods[name][0].nb_plays : 0; });
+        var plays = names.map(function (name) { return periods[name][0] ? periods[name][0].nb_media_plays : 0; });
         var max = Math.max.apply(null, plays) || 1;
         var width = 320;
         var height = 110;
@@ -235,20 +236,22 @@
         box.appendChild(chart);
     }
 
-    function drawPages(root, pages) {
+    // The pages or the kinds of device of the picked video, as a small table.
+    function drawBreakdown(root, selector, heading, rows) {
         var texts = root.rebelMedia.texts;
-        var table = root.querySelector('.rebelMediaPages');
+        var table = root.querySelector(selector);
         table.textContent = '';
         var head = table.appendChild(el('thead')).appendChild(el('tr'));
-        [texts.page, texts.seen, texts.plays].forEach(function (text) {
+        [heading, texts.seen, texts.played, texts.plays].forEach(function (text) {
             head.appendChild(el('th', '', text));
         });
         var body = table.appendChild(el('tbody'));
-        pages.forEach(function (page) {
+        rows.forEach(function (row) {
             var tr = body.appendChild(el('tr'));
-            tr.appendChild(el('td', '', window.piwikHelper.htmlDecode(String(page.label))));
-            tr.appendChild(el('td', '', number(page.nb_impressions)));
-            tr.appendChild(el('td', '', number(page.nb_plays)));
+            tr.appendChild(el('td', '', window.piwikHelper.htmlDecode(String(row.label))));
+            tr.appendChild(el('td', '', number(row.nb_media_impressions)));
+            tr.appendChild(el('td', '', row.nb_media_impressions ? percent(row.nb_media_plays / row.nb_media_impressions) : ''));
+            tr.appendChild(el('td', '', number(row.nb_media_plays)));
         });
     }
 
@@ -259,6 +262,9 @@
         state.asked++;
         root.querySelector('.rebelMediaBars').textContent = '';
         root.querySelector('.rebelMediaPages').textContent = '';
+        root.querySelector('.rebelMediaDevices').textContent = '';
+        root.querySelector('.rebelMediaPickedFacts').textContent = picked.nb_media_plays
+            ? state.texts.pressPlayAfter.replace('%s', time(picked.avg_media_time_to_play)) : '';
 
         root.querySelector('.rebelMediaOverTime').hidden = !overTime;
         if (overTime) {
@@ -268,9 +274,12 @@
         }
         if (picked.idsubdatatable) {
             ask(root, 'getPages', { idSubtable: picked.idsubdatatable, filter_limit: 10 }, function (pages) {
-                drawPages(root, pages);
+                drawBreakdown(root, '.rebelMediaPages', state.texts.page, pages);
             });
         }
+        ask(root, 'getDevices', { name: picked.label }, function (devices) {
+            drawBreakdown(root, '.rebelMediaDevices', state.texts.device, devices);
+        });
     }
 
     function draw(root) {
@@ -295,7 +304,8 @@
     function start(root) {
         var state = root.rebelMedia = { texts: JSON.parse(root.getAttribute('data-texts')), rows: [], picked: 0, asked: 0 };
         var ajax = new window.ajaxHelper();
-        ajax.addParams({ module: 'API', method: 'RebelMedia.getMedia', format: 'json', filter_limit: 100 }, 'get');
+        // The rates as numbers and not as texts.
+        ajax.addParams({ module: 'API', method: 'RebelMedia.getMedia', format: 'json', format_metrics: 0, filter_limit: 100 }, 'get');
         ajax.setFormat('json');
         ajax.setCallback(function (rows) {
             if (!Array.isArray(rows)) {
@@ -307,7 +317,7 @@
             });
             state.rows = rows;
             // The curve starts with the most seen that was played.
-            state.picked = Math.max(0, rows.findIndex(function (row) { return row.nb_plays && row.length; }));
+            state.picked = Math.max(0, rows.findIndex(function (row) { return row.nb_media_plays && row.media_length; }));
             draw(root);
         });
         ajax.send();
