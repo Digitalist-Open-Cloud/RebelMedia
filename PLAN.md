@@ -6,7 +6,6 @@ What is left to do in RebelMedia, in the order it is worth doing.
 
 - Try it on a website with real videos, in the browsers its visitors use. Players built on
   `<video>` with their own buttons are tracked, but each kind is worth a look.
-- Play a Vimeo video through in a browser and compare the time played with the report.
 - Note how long tracking and archiving take on a website with much traffic. Each request about
   a video counts the rows of its visit.
 - Decide on the menu icon and on the name of the page, "Video and audio".

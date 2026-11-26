@@ -38,9 +38,10 @@ avoid that. Other embedded players are not tracked.
 A video or recording is named by the first of these that it has: the attribute
 `data-rebel-media`, its `title`, its `aria-label`, the name of its file without the ending. An
 embedded player is named by `data-rebel-media`, or else by the title YouTube or Vimeo has for the
-video. A stream that the player puts together in the browser, as with HLS, has no file to be
-named by, and is named by the title of the page. Give a video a name of your own when the file name says little, or when the same video
-has different files on different pages:
+video; the tracker waits up to two seconds for it before it sends anything about the player.
+A stream that the player puts together in the browser, as with HLS, has no file to be named by,
+and is named by the title of the page. Give a video a name of your own when the file name says
+little, or when the same video has different files on different pages:
 
 ```html
 <video controls src="/media/v-2291.mp4" data-rebel-media="How to apply for a building permit"></video>
@@ -121,6 +122,8 @@ Two segments narrow any other report of Matomo:
 - **Video or recording** (`mediaName`): the visits that saw it.
 - **Played a video or recording** (`mediaPlayed`): `mediaPlayed==1` for the visits that played
   one, `mediaPlayed==0` for those that saw one and did not play it.
+
+Together they give the visits that played one video: `mediaName==Our film;mediaPlayed==1`.
 
 ## What counts
 

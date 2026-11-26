@@ -9,6 +9,8 @@
   var MAX_INDEX = 255;
   // How long after a change to the page it is searched for players again.
   var LOOK_AGAIN_MS = 500;
+  // How long a player in a frame is waited for to tell the name of its video.
+  var NAME_WAIT_MS = 2000;
   var MAX_NAME = 150;
   // A video or recording is cut in this many parts, to tell which of them were played.
   var PARTS = 20;
@@ -134,6 +136,11 @@
   // The name and the length of a player on the page can be known late, and are read again
   // unless the player is gone.
   function send(state, gone) {
+      // Two requests can reach Matomo in the wrong order, so a name that is about to be
+      // replaced is not sent.
+      if (state.unnamed) {
+          return;
+      }
       if (state.player === 'html5' && !gone) {
           state.length = state.element.duration;
           state.name = mediaName(state.element);
@@ -186,6 +193,7 @@
               post(state, { method: 'addEventListener', value: events[i] });
           }
           post(state, { method: 'getVideoTitle' });
+          post(state, { method: 'getDuration' });
       }
   }
 
@@ -215,10 +223,14 @@
       }
       var state = {
           element: element, index: count++, player: player, name: mediaName(element), named: !!attribute(element, 'data-rebel-media'),
-          length: 0, seenAt: 0, played: 0, playing: 0, waited: 0, watched: 0, parts: 0, at: 0, sent: '', sentAt: 0
+          length: 0, unnamed: 0, seenAt: 0, played: 0, playing: 0, waited: 0, watched: 0, parts: 0, at: 0, sent: '', sentAt: 0
       };
       media.push(state);
       if (player !== 'html5') {
+          state.unnamed = state.named ? 0 : 1;
+          setTimeout(safely(function () {
+              release(state);
+          }), NAME_WAIT_MS);
           watchFrame(state);
       }
       if (observer) {
@@ -232,11 +244,18 @@
   // The name a service has for a video, unless the website gave it one.
   function rename(state, name) {
       name = String(name).substring(0, MAX_NAME);
-      if (state.named || !name || name === state.name) {
-          return;
+      var changed = !state.named && name && name !== state.name;
+      if (changed) {
+          state.name = name;
       }
-      state.name = name;
-      if (state.seenAt) {
+      release(state, changed);
+  }
+
+  // Sends what was held back while the name was waited for.
+  function release(state, changed) {
+      var held = state.unnamed;
+      state.unnamed = 0;
+      if ((held || changed) && state.seenAt) {
           send(state);
       }
   }
@@ -303,6 +322,7 @@
       if (observer) {
           observer.unobserve(state.element);
       }
+      state.unnamed = 0;
       if (state.played) {
           send(state, true);
       }
@@ -342,11 +362,11 @@
       if (!info || (data.event !== 'infoDelivery' && data.event !== 'initialDelivery')) {
           return;
       }
-      if (info.videoData && info.videoData.title) {
-          rename(state, info.videoData.title);
-      }
       if (info.duration) {
           state.length = info.duration;
+      }
+      if (info.videoData && info.videoData.title) {
+          rename(state, info.videoData.title);
       }
       // 1 is playing, 2 is paused and 0 is ended.
       if (info.playerState === 1 && !state.playing) {
@@ -364,15 +384,19 @@
       if (data.event === 'ready') {
           listen(state);
       }
+      if (data.method === 'getDuration' && data.value) {
+          state.length = data.value;
+      }
       if (data.method === 'getVideoTitle' && data.value) {
           rename(state, data.value);
       }
       if (at.duration) {
           state.length = at.duration;
       }
+      // The player tells its progress as "playProgress", the older of its two names for it.
       if (data.event === 'play') {
           started(state, at.seconds || 0);
-      } else if (data.event === 'timeupdate') {
+      } else if (data.event === 'timeupdate' || data.event === 'playProgress') {
           progressed(state, at.seconds, MAX_STEP_FRAME);
       } else if (data.event === 'pause' || data.event === 'ended') {
           stopped(state);
@@ -396,7 +420,8 @@
 
   function onLeave() {
       for (var i = 0; i < media.length; i++) {
-          if (media[i].played) {
+          media[i].unnamed = 0;
+          if (media[i].played || (media[i].seenAt && !media[i].sent)) {
               send(media[i]);
           }
       }

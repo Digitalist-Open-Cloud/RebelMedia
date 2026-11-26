@@ -286,6 +286,19 @@ class TrackingTest extends IntegrationTestCase
         $this->assertEquals(1, $visits('mediaPlayed==0'));
     }
 
+    public function testOtherReportsCanBeNarrowedToVisitsThatPlayedOneVideo()
+    {
+        SiteWithMedia::trackMediaOfFiveVisits();
+        // A visit that saw the video and played the recording did not play the video.
+        $tracker = SiteWithMedia::startVisit(1);
+        SiteWithMedia::trackMedia($tracker, SiteWithMedia::PERMIT);
+        SiteWithMedia::trackMedia($tracker, SiteWithMedia::PODCAST, ['rmm_i' => 1, 'rmm_s' => 1]);
+
+        $summary = VisitsSummaryApi::getInstance()->get(1, 'day', self::DAY, 'mediaName==' . urlencode(SiteWithMedia::PERMIT) . ';mediaPlayed==1');
+
+        $this->assertEquals(2, $summary->getFirstRow()->getColumn('nb_visits'));
+    }
+
     public function testTheVideosOfAWebsiteAreSuggestedForTheSegment()
     {
         SiteWithMedia::trackMediaOfFiveVisits();

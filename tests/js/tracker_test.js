@@ -222,18 +222,20 @@ Deno.test("a YouTube player is asked to tell what it does, and is tracked by wha
   }
   env.tell(youtube, { event: "infoDelivery", info: { playerState: 2 } });
 
-  assertEquals(env.requests[0].rmm_n, "YouTube video player");
+  // Nothing was sent under the name the frame has before the player told the title.
+  assertEquals(env.requests.map((request) => request.rmm_n).filter((name) => name !== "Big Buck Bunny"), []);
+  assertEquals(env.requests[0].rmm_s, "0");
   assertEquals(env.last(), { ca: "1", rmm_n: "Big Buck Bunny", rmm_i: "0", rmm_k: "v", rmm_y: "youtube", rmm_l: "100", rmm_s: "1", rmm_w: "3", rmm_t: "12", rmm_b: "7" });
 });
 
 Deno.test("a Vimeo player is asked to tell what it does, and is tracked by what it tells", () => {
   const vimeo = frame({ src: "https://player.vimeo.com/video/1084537" });
   const env = load({ players: [vimeo] });
-  assertEquals(env.requests[0].rmm_n, "1084537");
+  assertEquals(env.requests.length, 0);
 
   vimeo.posted.length = 0;
   env.tell(vimeo, { event: "ready" });
-  assertEquals(vimeo.posted.map((message) => message.value ?? message.method), ["play", "pause", "ended", "timeupdate", "getVideoTitle"]);
+  assertEquals(vimeo.posted.map((message) => message.value ?? message.method), ["play", "pause", "ended", "timeupdate", "getVideoTitle", "getDuration"]);
 
   env.tell(vimeo, { method: "getVideoTitle", value: "Big Buck Bunny" });
   env.tell(vimeo, { event: "play", data: { seconds: 0, duration: 200 } });
@@ -241,8 +243,8 @@ Deno.test("a Vimeo player is asked to tell what it does, and is tracked by what 
     env.tell(vimeo, { event: "timeupdate", data: { seconds: second, duration: 200 } }, 1000);
   }
   // A jump to near the end, and the end.
-  env.tell(vimeo, { event: "timeupdate", data: { seconds: 195, duration: 200 } });
-  env.tell(vimeo, { event: "timeupdate", data: { seconds: 199, duration: 200 } }, 4000);
+  env.tell(vimeo, { event: "playProgress", data: { seconds: 195, duration: 200 } });
+  env.tell(vimeo, { event: "playProgress", data: { seconds: 199, duration: 200 } }, 4000);
   env.tell(vimeo, { event: "ended", data: { seconds: 200, duration: 200 } });
 
   assertEquals(env.last(), { ca: "1", rmm_n: "Big Buck Bunny", rmm_i: "0", rmm_k: "v", rmm_y: "vimeo", rmm_l: "200", rmm_s: "1", rmm_w: "0", rmm_t: "24", rmm_b: String(1 << 19 | 0b111) });
@@ -263,6 +265,7 @@ Deno.test("a frame that is marked as a player of a service is tracked as one", (
   const env = load({ players: [proxied] });
 
   env.tell(proxied, { event: "play", data: { seconds: 0, duration: 50 } });
+  env.wait();
 
   assertEquals([env.last().rmm_y, env.last().rmm_s], ["vimeo", "1"]);
 });
@@ -275,6 +278,7 @@ Deno.test("other frames are not tracked, and messages from elsewhere are not lis
   env.tell(map, { event: "infoDelivery", info: { playerState: 1, currentTime: 0 } });
   env.tell(youtube, "not what a player tells");
   env.tell(youtube, { event: "somethingElse", info: { playerState: 1 } });
+  env.wait();
 
   assertEquals(map.posted, []);
   assertEquals(env.requests.map((request) => [request.rmm_n, request.rmm_s]), [["Film", "0"]]);
@@ -332,4 +336,27 @@ Deno.test("a played video that is taken off the page is sent, and makes room for
   env.wait();
 
   assertEquals(env.requests.slice(-2).map((request) => [request.rmm_n, request.rmm_i, request.rmm_t]), [["Video 0", "0", "4"], ["Next page", "20", "0"]]);
+});
+
+Deno.test("a player in a frame that does not tell its name is sent by the name it has, after a wait", () => {
+  const vimeo = frame({ src: "https://player.vimeo.com/video/1084537" });
+  const env = load({ players: [vimeo] });
+  env.tell(vimeo, { event: "play", data: { seconds: 0, duration: 200 } });
+  assertEquals(env.requests.length, 0);
+
+  env.wait();
+  assertEquals(env.requests.map((request) => [request.rmm_n, request.rmm_s]), [["1084537", "1"]]);
+
+  // A name that comes after the wait is still taken.
+  env.tell(vimeo, { method: "getVideoTitle", value: "Big Buck Bunny" });
+  assertEquals(env.last().rmm_n, "Big Buck Bunny");
+});
+
+Deno.test("a player in a frame that the visitor leaves before it told its name is sent as seen", () => {
+  const vimeo = frame({ src: "https://player.vimeo.com/video/1084537" });
+  const env = load({ players: [vimeo] });
+
+  env.fire("pagehide");
+
+  assertEquals(env.requests.map((request) => [request.rmm_n, request.rmm_s]), [["1084537", "0"]]);
 });
