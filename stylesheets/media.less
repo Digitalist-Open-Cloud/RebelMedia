@@ -1,0 +1,254 @@
+@rebelMediaAll: #1f8f86;
+@rebelMediaOne: #c98a1b;
+
+.rebelMediaHint {
+  color: @theme-color-text-lighter;
+}
+
+.rebelMedia {
+  [hidden] {
+    display: none !important;
+  }
+
+  .rebelMediaHelp {
+    color: @theme-color-text-lighter;
+    max-width: 70ch;
+    margin: 0 0 14px;
+  }
+
+  .rebelMediaTiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+
+  .rebelMediaTile {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    border: 1px solid @theme-color-border;
+    border-radius: 6px;
+    padding: 14px;
+    color: @theme-color-text-lighter;
+
+    strong {
+      font-size: 30px;
+      line-height: 1.15;
+      color: @theme-color-text;
+      font-variant-numeric: tabular-nums;
+    }
+  }
+
+  .rebelMediaSay {
+    margin-bottom: 22px;
+
+    p {
+      margin: 0 0 6px;
+      padding-left: 10px;
+      border-left: 3px solid @rebelMediaAll;
+    }
+  }
+
+  .rebelMediaScroll {
+    overflow-x: auto;
+  }
+
+  .rebelMediaList {
+    font-variant-numeric: tabular-nums;
+
+    th,
+    td {
+      padding: 9px 10px;
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    th {
+      font-weight: normal;
+      color: @theme-color-text-lighter;
+    }
+
+    th:first-child,
+    td:first-child {
+      text-align: left;
+      white-space: normal;
+    }
+
+    small {
+      display: block;
+      color: @theme-color-text-lighter;
+    }
+
+    svg {
+      display: inline-block;
+      width: 96px;
+      height: 26px;
+      vertical-align: middle;
+    }
+
+    tbody tr {
+      cursor: pointer;
+
+      &:hover strong,
+      &:focus-visible strong {
+        text-decoration: underline;
+      }
+
+      &[aria-selected="true"] strong {
+        color: @rebelMediaOne;
+      }
+    }
+  }
+
+  // How large a share of those who saw it pressed play.
+  .rebelMediaBar {
+    display: inline-block;
+    width: 60px;
+    height: 6px;
+    margin-left: 8px;
+    border-radius: 3px;
+    background: @theme-color-background-tinyContrast;
+    overflow: hidden;
+
+    i {
+      display: block;
+      height: 100%;
+      background: @rebelMediaAll;
+    }
+  }
+
+  polyline {
+    fill: none;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  polyline.rebelMediaSpark {
+    stroke: @rebelMediaAll;
+  }
+
+  polyline.rebelMediaAll {
+    stroke: @theme-color-text-lighter;
+  }
+
+  circle.rebelMediaAll {
+    fill: @theme-color-text-lighter;
+  }
+
+  polyline.rebelMediaOne {
+    stroke: @rebelMediaOne;
+    stroke-width: 2.5;
+  }
+
+  circle.rebelMediaOne {
+    fill: @rebelMediaOne;
+  }
+
+  .rebelMediaLegend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 18px;
+    margin: 8px 0 6px;
+    color: @theme-color-text-lighter;
+
+    i {
+      display: inline-block;
+      width: 14px;
+      height: 3px;
+      border-radius: 2px;
+      margin-right: 6px;
+      vertical-align: middle;
+    }
+
+    .rebelMediaAll {
+      background: @theme-color-text-lighter;
+    }
+
+    .rebelMediaOne {
+      background: @rebelMediaOne;
+    }
+  }
+
+  .rebelMediaPickedName {
+    margin: 30px 0 0;
+    font-size: 18px;
+  }
+
+  .rebelMediaDetail {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 20px 40px;
+    max-width: 900px;
+    margin-top: 20px;
+
+    h4 {
+      margin: 0 0 8px;
+      font-size: 14px;
+      font-weight: bold;
+    }
+
+    > div {
+      min-width: 0;
+    }
+  }
+
+  .rebelMediaBars {
+    svg {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    rect {
+      fill: @rebelMediaOne;
+    }
+
+    text {
+      fill: @theme-color-text-lighter;
+      font-size: 11px;
+    }
+  }
+
+  .rebelMediaPages {
+    font-variant-numeric: tabular-nums;
+
+    th,
+    td {
+      padding: 6px 10px;
+      text-align: right;
+    }
+
+    th {
+      font-weight: normal;
+      color: @theme-color-text-lighter;
+    }
+
+    th:first-child,
+    td:first-child {
+      text-align: left;
+      word-break: break-all;
+    }
+  }
+
+  .rebelMediaCurve {
+    max-width: 900px;
+    margin-bottom: 10px;
+
+    svg {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    text {
+      fill: @theme-color-text-lighter;
+      font-size: 11px;
+    }
+
+    .rebelMediaAxis {
+      stroke: @theme-color-background-tinyContrast;
+    }
+  }
+}

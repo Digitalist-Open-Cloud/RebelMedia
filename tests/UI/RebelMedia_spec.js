@@ -1,0 +1,87 @@
+describe('RebelMedia', function () {
+    this.fixture = 'Piwik\\Plugins\\RebelMedia\\tests\\Fixtures\\SiteWithMedia';
+
+    before(function () {
+        testEnvironment.pluginsToLoad = ['RebelMedia'];
+        testEnvironment.save();
+    });
+
+    async function open(idSite, selector) {
+        const params = `idSite=${idSite}&period=day&date=2024-03-05`;
+        await page.goto(`?module=CoreHome&action=index&${params}#?${params}&category=RebelMedia_Media&subcategory=RebelMedia_VideoAndAudio`);
+        await page.waitForSelector(selector);
+        await page.waitForNetworkIdle();
+    }
+
+    function texts(selector) {
+        return page.evaluate((one) => [...document.querySelectorAll(one)]
+            .map((element) => element.innerText.replace(/\s+/g, ' ').trim()), selector);
+    }
+
+    function curveOfPicked() {
+        return page.evaluate(() => document.querySelector('.rebelMediaCurve polyline.rebelMediaOne').getAttribute('points'));
+    }
+
+    it('should be in the menu with the icon of the plugin', async function () {
+        await open(1, '.rebelMediaList tbody tr');
+
+        const menu = await page.evaluate(() => {
+            const category = document.querySelector('#secondNavBar .rebelMediaIcon').closest('li');
+            // The first link is the one that opens the category for screen readers.
+            return [...category.querySelectorAll('ul a')].map((link) => link.textContent.trim()).slice(1);
+        });
+
+        expect(menu).to.deep.equal(['Video and audio']);
+    });
+
+    it('should tell how many of 100 pressed play and stayed', async function () {
+        expect(await texts('.rebelMediaTile')).to.deep.equal([
+            '80 of 100 who saw a video or recording pressed play',
+            '25 of 100 who pressed play were there halfway',
+            '25 of 100 who pressed play were there at the end',
+        ]);
+    });
+
+    it('should name the video that is seen and not played, and the ones that lose and keep their viewers', async function () {
+        expect(await texts('.rebelMediaSay p')).to.deep.equal([
+            '"How to apply for a building permit" was seen 3 times and played in 67% of them.',
+            '"The podcast" loses viewers fastest: 50% are gone before a tenth of it.',
+            '"How to apply for a building permit" keeps the most: 50% are there at the end.',
+        ]);
+    });
+
+    it('should have a row for each video and recording', async function () {
+        expect(await texts('.rebelMediaList tbody tr')).to.deep.equal([
+            'How to apply for a building permit Video · 3:20 3 67% 2 2:30 50%',
+            'The podcast Audio · 10:00 2 100% 2 3:00 0%',
+        ]);
+    });
+
+    it('should draw the curve of the most seen video and of the row that is picked', async function () {
+        expect(await texts('.rebelMediaPicked')).to.deep.equal(['How to apply for a building permit']);
+        const first = await curveOfPicked();
+
+        await page.click('.rebelMediaList tbody tr:nth-child(2)');
+
+        expect(await texts('.rebelMediaPicked')).to.deep.equal(['The podcast']);
+        expect(await curveOfPicked()).to.not.equal(first);
+    });
+
+    it('should show the pages the picked recording is on and its plays over time', async function () {
+        await page.waitForSelector('.rebelMediaBars rect');
+        await page.waitForNetworkIdle();
+
+        expect(await texts('.rebelMediaPickedName')).to.deep.equal(['The podcast']);
+        expect(await texts('.rebelMediaPages tbody tr')).to.deep.equal(['http://example.org/watch 2 2']);
+        const bars = await page.evaluate(() => [...document.querySelectorAll('.rebelMediaBars rect title')].map((title) => title.textContent));
+        expect(bars.length).to.equal(12);
+        expect(bars.slice(-2)).to.deep.equal(['2024-03-04: 0', '2024-03-05: 2']);
+    });
+
+    it('should say so when a website has no videos or recordings', async function () {
+        await open(2, '.rebelMediaHint');
+
+        expect(await texts('.rebelMediaHint')).to.deep.equal(['There is no data for this report.']);
+        expect(await page.evaluate(() => document.querySelector('.rebelMediaReport').offsetParent)).to.equal(null);
+    });
+});

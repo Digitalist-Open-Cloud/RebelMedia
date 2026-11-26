@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Podcast - RebelMedia demo</title>
+<link rel="stylesheet" href="demo.css">
+<script src="demo.js"></script>
+</head>
+<body>
+<header>
+  <b>Demo municipality</b>
+  <nav><a href="index.html">Building permits</a><a href="meetings.html">Council meetings</a><a href="podcast.html">Podcast</a></nav>
+</header>
+<main>
+<h1>Podcast</h1>
+<p>A recording without a name of its own is named by its file.</p>
+<audio controls preload="metadata" src="podcast.mp3"></audio>
+<p>This one is left out with <code>data-rebel-ignore</code>:</p>
+<audio controls preload="none" src="podcast.mp3" data-rebel-ignore></audio>
+</main>
+<footer>A fake website for trying RebelMedia. Tracked as website <span id="site"></span> in Matomo.</footer>
+</body>
+</html>

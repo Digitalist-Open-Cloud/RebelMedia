@@ -1,0 +1,30 @@
+<div class="rebelMedia" data-texts="{{ texts|json_encode }}" data-over-time="{{ overTime }}">
+    <p class="rebelMediaHelp">{{ 'RebelMedia_Help'|translate }}</p>
+
+    <div class="rebelMediaReport" hidden>
+        <div class="rebelMediaTiles"></div>
+        <div class="rebelMediaSay"></div>
+
+        <p class="rebelMediaHelp">{{ 'RebelMedia_ListHelp'|translate }}</p>
+        <div class="rebelMediaScroll"><table class="rebelMediaList"></table></div>
+
+        <h3 class="rebelMediaPickedName"></h3>
+        <div class="rebelMediaLegend">
+            <span><i class="rebelMediaOne"></i><span class="rebelMediaPicked"></span></span>
+            <span><i class="rebelMediaAll"></i>{{ 'RebelMedia_AllMedia'|translate }}</span>
+        </div>
+        <div class="rebelMediaCurve"></div>
+        <p class="rebelMediaHelp">{{ 'RebelMedia_CurveHelp'|translate }}</p>
+
+        <div class="rebelMediaDetail">
+            <div class="rebelMediaOverTime">
+                <h4>{{ 'RebelMedia_PlaysOverTime'|translate }}</h4>
+                <div class="rebelMediaBars"></div>
+            </div>
+            <div>
+                <h4>{{ 'RebelMedia_PagesItIsOn'|translate }}</h4>
+                <div class="rebelMediaScroll"><table class="rebelMediaPages"></table></div>
+            </div>
+        </div>
+    </div>
+</div>

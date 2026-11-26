@@ -1,0 +1,29 @@
+{
+    "RebelMedia": {
+        "Media": "Media",
+        "VideoAndAudio": "Video and audio",
+        "Help": "The videos and recordings on the pages of the website: how many visitors had them in front of them, how many pressed play, and how much of them was played.",
+        "ListHelp": "A row for each video or recording. The small curve is how many of those who pressed play were still there, from start to end. Pick a row to see its curve below.",
+        "CurveHelp": "Of those who pressed play, the share that played each part. A drop is where viewers leave, a rise is a part they jump or go back to.",
+        "TilePlayed": "of 100 who saw a video or recording pressed play",
+        "TileHalf": "of 100 who pressed play were there halfway",
+        "TileEnd": "of 100 who pressed play were there at the end",
+        "SayUnplayed": "\"%1$s\" was seen %2$s times and played in %3$s of them.",
+        "SayLost": "\"%1$s\" loses viewers fastest: %2$s are gone before a tenth of it.",
+        "SayKept": "\"%1$s\" keeps the most: %2$s are there at the end.",
+        "Name": "Video or recording",
+        "Video": "Video",
+        "Audio": "Audio",
+        "Seen": "Seen",
+        "Played": "Played",
+        "Plays": "Plays",
+        "TimeWatched": "Time played, average",
+        "Finished": "There at the end",
+        "StillWatching": "Still there",
+        "AllMedia": "All videos and recordings",
+        "StillAt": "%1$s: %2$s still there",
+        "PlaysOverTime": "Plays over time",
+        "PagesItIsOn": "Pages it is on",
+        "Page": "Page"
+    }
+}

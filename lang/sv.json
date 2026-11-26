@@ -1,0 +1,29 @@
+{
+    "RebelMedia": {
+        "Media": "Media",
+        "VideoAndAudio": "Video och ljud",
+        "Help": "Videor och inspelningar på webbplatsens sidor: hur många besökare som hade dem framför sig, hur många som tryckte på spela, och hur mycket av dem som spelades.",
+        "ListHelp": "En rad för varje video eller inspelning. Den lilla kurvan visar hur många av dem som tryckte på spela som var kvar, från början till slut. Välj en rad för att se dess kurva nedanför.",
+        "CurveHelp": "Av dem som tryckte på spela, andelen som spelade varje del. Ett fall är där tittarna lämnar, en uppgång är en del de hoppar till eller går tillbaka till.",
+        "TilePlayed": "av 100 som såg en video eller inspelning tryckte på spela",
+        "TileHalf": "av 100 som tryckte på spela var kvar halvvägs",
+        "TileEnd": "av 100 som tryckte på spela var kvar till slutet",
+        "SayUnplayed": "\"%1$s\" sågs %2$s gånger och spelades i %3$s av dem.",
+        "SayLost": "\"%1$s\" tappar tittare snabbast: %2$s är borta före en tiondel av den.",
+        "SayKept": "\"%1$s\" behåller flest: %2$s är kvar till slutet.",
+        "Name": "Video eller inspelning",
+        "Video": "Video",
+        "Audio": "Ljud",
+        "Seen": "Sedd",
+        "Played": "Spelad",
+        "Plays": "Spelningar",
+        "TimeWatched": "Spelad tid, medel",
+        "Finished": "Kvar till slutet",
+        "StillWatching": "Fortfarande kvar",
+        "AllMedia": "Alla videor och inspelningar",
+        "StillAt": "%1$s: %2$s fortfarande kvar",
+        "PlaysOverTime": "Spelningar över tid",
+        "PagesItIsOn": "Sidor där den finns",
+        "Page": "Sida"
+    }
+}

@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Building permits - RebelMedia demo</title>
+<link rel="stylesheet" href="demo.css">
+<script src="demo.js"></script>
+</head>
+<body>
+<header>
+  <b>Demo municipality</b>
+  <nav><a href="index.html">Building permits</a><a href="meetings.html">Council meetings</a><a href="podcast.html">Podcast</a></nav>
+</header>
+<main>
+<h1>Building permits</h1>
+<p>A video with a name of its own, in two formats.</p>
+<video controls preload="metadata" data-rebel-media="Building permits in a minute">
+  <source src="permit.webm" type="video/webm">
+  <source src="permit.mp4" type="video/mp4">
+</video>
+<p>A silent video that plays by itself is decoration and is not tracked:</p>
+<video src="background.webm" autoplay muted loop playsinline style="height:80px;object-fit:cover"></video>
+</main>
+<footer>A fake website for trying RebelMedia. Tracked as website <span id="site"></span> in Matomo.</footer>
+</body>
+</html>
