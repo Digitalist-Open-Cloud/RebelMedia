@@ -58,6 +58,37 @@ To leave one out:
 
 A silent video that starts by itself and has no controls is taken as decoration and left out.
 
+## A player of your own
+
+A player that is neither a `<video>` or `<audio>` element nor from YouTube or Vimeo is reported
+by the website, with the events that player has:
+
+```js
+_paq.push([function () {
+    var film = window.RebelMedia.add({
+        name: 'Our film',     // required
+        kind: 'video',        // or 'audio'
+        player: 'ourplayer',  // a name for the kind of player
+        length: 120,          // seconds, when it is known
+        element: document.getElementById('player')
+    });
+
+    player.on('play', function () { film.play(player.position()); });
+    player.on('time', function () { film.progress(player.position(), player.length()); });
+    player.on('pause', function () { film.stop(); });
+    player.on('end', function () { film.stop(); });
+    player.on('quality', function () { film.size(player.width(), player.height()); });
+    player.on('fullscreen', function () { film.fullScreen(); });
+}]);
+```
+
+With an `element`, the player counts as seen when half of it is on the screen. Without one, call
+`film.seen()` when it is shown. Positions are in seconds. Call `progress` at least every five
+seconds while it plays: a larger step is taken as a jump and not as time played. `size` takes the
+width and height of the picture in pixels, and `fullScreen` says that the play is in full screen;
+both are sent with the next `progress` or `stop`. A player whose `element` goes to full screen is
+noticed without `fullScreen`. `add` gives `null` when the page has its twenty players already.
+
 ## Tracking without the JavaScript tracker
 
 An app, or a player the JavaScript tracker does not know, can report what it plays to Matomo's
@@ -76,8 +107,8 @@ that API, so a tracker or player that already sends them needs no change:
 | `ma_ttp` | The seconds before play was pressed |
 | `ma_ps` | The position now, in seconds |
 | `ma_se` | The positions played since the last request, in steps of five seconds: `5,10,15` |
-
-`ma_w`, `ma_h` and `ma_fs` are accepted and not stored.
+| `ma_w`, `ma_h` | The width and height of the picture in pixels |
+| `ma_fs` | `1` while the video is in full screen |
 
 Send one request when the video or recording is seen, and then one every ten seconds or so while
 it plays, and when it stops:
@@ -104,8 +135,8 @@ picked in Matomo.
   pressed play were there halfway and at the end.
 - **The list.** A row for each video or recording, the most seen first.
 - **The picked one.** Pick a row to see its curve next to all videos and recordings, how long
-  visitors wait before they press play, its plays in the latest twelve periods, the pages it is
-  on and the kinds of device it is seen on.
+  visitors wait before they press play, how many of its plays are in full screen, its plays in the latest twelve periods, the
+  pages it is on, the kinds of device it is seen on and the sizes of the picture it is played in.
 
 ## The table
 
@@ -139,7 +170,8 @@ Together they give the visits that played one video: `mediaName==Our film;mediaP
 
 `RebelMedia.getMedia` gives a row for each video or recording. For one of them,
 `RebelMedia.getPages` gives its pages, by the `idsubdatatable` of its row, and
-`RebelMedia.getDevices` its kinds of device, by its name.
+`RebelMedia.getDevices` its kinds of device and `RebelMedia.getSizes` the sizes of its picture,
+by its name.
 
 ```
 ?module=API&method=RebelMedia.getMedia&idSite=1&period=month&date=today&format=json
@@ -162,6 +194,6 @@ page, what follows `?` and `#` is not stored.
 deno test --allow-read tests/js
 ```
 
-`tests/demo` is a small website with a video, a recording far down a page, a podcast and
-embedded players, to try the tracker on. Open `plugins/RebelMedia/tests/demo/index.html?site=<ID>` on the address of
+`tests/demo` is a small website with a video, a recording far down a page, a podcast, embedded
+players and a player of its own, to try the tracker on. Open `plugins/RebelMedia/tests/demo/index.html?site=<ID>` on the address of
 Matomo, with the ID of the website in Matomo to track to.

@@ -236,21 +236,24 @@
         box.appendChild(chart);
     }
 
-    // The pages or the kinds of device of the picked video, as a small table.
-    function drawBreakdown(root, selector, heading, rows) {
+    // The pages, the kinds of device or the sizes of the picture of the picked video, as a small
+    // table. The sizes are known of plays only.
+    function drawBreakdown(root, selector, heading, rows, playsOnly) {
         var texts = root.rebelMedia.texts;
         var table = root.querySelector(selector);
         table.textContent = '';
         var head = table.appendChild(el('thead')).appendChild(el('tr'));
-        [heading, texts.seen, texts.played, texts.plays].forEach(function (text) {
+        (playsOnly ? [heading, texts.plays] : [heading, texts.seen, texts.played, texts.plays]).forEach(function (text) {
             head.appendChild(el('th', '', text));
         });
         var body = table.appendChild(el('tbody'));
         rows.forEach(function (row) {
             var tr = body.appendChild(el('tr'));
             tr.appendChild(el('td', '', window.piwikHelper.htmlDecode(String(row.label))));
-            tr.appendChild(el('td', '', number(row.nb_media_impressions)));
-            tr.appendChild(el('td', '', row.nb_media_impressions ? percent(row.nb_media_plays / row.nb_media_impressions) : ''));
+            if (!playsOnly) {
+                tr.appendChild(el('td', '', number(row.nb_media_impressions)));
+                tr.appendChild(el('td', '', row.nb_media_impressions ? percent(row.nb_media_plays / row.nb_media_impressions) : ''));
+            }
             tr.appendChild(el('td', '', number(row.nb_media_plays)));
         });
     }
@@ -263,8 +266,16 @@
         root.querySelector('.rebelMediaBars').textContent = '';
         root.querySelector('.rebelMediaPages').textContent = '';
         root.querySelector('.rebelMediaDevices').textContent = '';
-        root.querySelector('.rebelMediaPickedFacts').textContent = picked.nb_media_plays
-            ? state.texts.pressPlayAfter.replace('%s', time(picked.avg_media_time_to_play)) : '';
+        root.querySelector('.rebelMediaSizes').textContent = '';
+        root.querySelector('.rebelMediaSizesBox').hidden = true;
+        var facts = [];
+        if (picked.nb_media_plays) {
+            facts.push(state.texts.pressPlayAfter.replace('%s', time(picked.avg_media_time_to_play)));
+        }
+        if (picked.nb_media_fullscreen) {
+            facts.push(state.texts.inFullScreen.replace('%s', percent(picked.nb_media_fullscreen / picked.nb_media_plays)));
+        }
+        root.querySelector('.rebelMediaPickedFacts').textContent = facts.join(' ');
 
         root.querySelector('.rebelMediaOverTime').hidden = !overTime;
         if (overTime) {
@@ -279,6 +290,10 @@
         }
         ask(root, 'getDevices', { name: picked.label }, function (devices) {
             drawBreakdown(root, '.rebelMediaDevices', state.texts.device, devices);
+        });
+        ask(root, 'getSizes', { name: picked.label, filter_limit: 10 }, function (sizes) {
+            root.querySelector('.rebelMediaSizesBox').hidden = !sizes.length;
+            drawBreakdown(root, '.rebelMediaSizes', state.texts.size, sizes, true);
         });
     }
 

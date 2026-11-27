@@ -29,6 +29,7 @@ class MediaReport
     private const MAX_PLAYER = 20;
     private const MAX_ADDRESS = 500;
     private const MAX_SECONDS = 24 * 3600;
+    private const MAX_PIXELS = 20000;
     private const MAX_POSITIONS = 500;
     // A tracker tells the positions that were played in steps of this many seconds.
     private const POSITION_STEP = 5;
@@ -91,6 +92,9 @@ class MediaReport
             'time_to_play' => $played ? self::number($params['rmm_w'] ?? 0, self::MAX_SECONDS) : 0,
             'time_watched' => $played ? self::number($params['rmm_t'] ?? 0, self::MAX_SECONDS) : 0,
             'parts' => $played ? self::number($params['rmm_b'] ?? 0, (1 << LogMedia::PARTS) - 1) : 0,
+            'width' => self::number($params['rmm_x'] ?? 0, self::MAX_PIXELS),
+            'height' => self::number($params['rmm_h'] ?? 0, self::MAX_PIXELS),
+            'fullscreen' => (int) ($played && ($params['rmm_f'] ?? 0) == 1),
         ];
     }
 
@@ -139,6 +143,9 @@ class MediaReport
             'time_to_play' => $played ? self::number($params['ma_ttp'] ?? 0, self::MAX_SECONDS) : 0,
             'time_watched' => $watched,
             'parts' => $parts,
+            'width' => self::number($params['ma_w'] ?? 0, self::MAX_PIXELS),
+            'height' => self::number($params['ma_h'] ?? 0, self::MAX_PIXELS),
+            'fullscreen' => (int) ($played && ($params['ma_fs'] ?? 0) == 1),
         ];
     }
 

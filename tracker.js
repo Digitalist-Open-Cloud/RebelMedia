@@ -135,6 +135,12 @@
   // Sends what is known about a video or recording so far. The server keeps the most of a page view.
   // The name and the length of a player on the page can be known late, and are read again
   // unless the player is gone.
+  // A page can put a box around the video in full screen and not the video.
+  function inFullScreen(element) {
+      var full = document.fullscreenElement || document.webkitFullscreenElement;
+      return !!element && !!(element.webkitDisplayingFullscreen || (full && (full === element || (full.contains && full.contains(element)))));
+  }
+
   function send(state, gone) {
       // Two requests can reach Matomo in the wrong order, so a name that is about to be
       // replaced is not sent.
@@ -144,16 +150,20 @@
       if (state.player === 'html5' && !gone) {
           state.length = state.element.duration;
           state.name = mediaName(state.element);
+          state.width = state.element.videoWidth || 0;
+          state.height = state.element.videoHeight || 0;
       }
       var request = 'ca=1&rmm_n=' + encodeURIComponent(state.name)
           + '&rmm_i=' + state.index
-          + '&rmm_k=' + (state.element.tagName === 'AUDIO' ? 'a' : 'v')
+          + '&rmm_k=' + state.kind
           + '&rmm_y=' + state.player
           + '&rmm_l=' + (isFinite(state.length) && state.length > 0 ? Math.round(state.length) : 0)
           + '&rmm_s=' + state.played
           + '&rmm_w=' + state.waited
           + '&rmm_t=' + Math.round(state.watched)
-          + '&rmm_b=' + state.parts;
+          + '&rmm_b=' + state.parts
+          + (state.width && state.height ? '&rmm_x=' + state.width + '&rmm_h=' + state.height : '')
+          + (state.full ? '&rmm_f=1' : '');
       state.sentAt = Date.now();
       if (request === state.sent) {
           return;
@@ -222,7 +232,8 @@
           return null;
       }
       var state = {
-          element: element, index: count++, player: player, name: mediaName(element), named: !!attribute(element, 'data-rebel-media'),
+          element: element, index: count++, player: player, kind: element.tagName === 'AUDIO' ? 'a' : 'v', custom: 0,
+          name: mediaName(element), named: !!attribute(element, 'data-rebel-media'),
           length: 0, unnamed: 0, seenAt: 0, played: 0, playing: 0, waited: 0, watched: 0, parts: 0, at: 0, sent: '', sentAt: 0
       };
       media.push(state);
@@ -279,6 +290,7 @@
           return;
       }
       state.watched += step;
+      state.full = state.full || inFullScreen(state.element);
       if (isFinite(state.length) && state.length > 0) {
           state.parts |= 1 << Math.min(PARTS - 1, Math.floor(time / state.length * PARTS));
       }
@@ -319,7 +331,7 @@
   // Lets go of a player that is taken away or given something else to play.
   function finish(index) {
       var state = media.splice(index, 1)[0];
-      if (observer) {
+      if (observer && state.element) {
           observer.unobserve(state.element);
       }
       state.unnamed = 0;
@@ -338,7 +350,7 @@
       setTimeout(safely(function () {
           looking = 0;
           for (var i = media.length - 1; i >= 0; i--) {
-              if (!document.contains(media[i].element)) {
+              if (media[i].element && !document.contains(media[i].element)) {
                   finish(i);
               }
           }
@@ -408,7 +420,7 @@
   function onMessage(event) {
       for (var i = 0; i < media.length; i++) {
           var state = media[i];
-          if (state.player !== 'html5' && state.element.contentWindow === event.source) {
+          if (FRAMES[state.player] && !state.custom && state.element.contentWindow === event.source) {
               var data = typeof event.data === 'string' ? JSON.parse(event.data) : event.data;
               if (data && typeof data === 'object') {
                   (state.player === 'youtube' ? onYouTube : onVimeo)(state, data);
@@ -442,14 +454,58 @@
 
   // A failure here must never break the player of the website.
   function safely(listener) {
-      return function (event) {
+      return function () {
           try {
-              listener(event);
+              listener.apply(null, arguments);
           } catch (e) {
               // nothing to do
           }
       };
   }
+
+  // For a website to report a player that is not followed by itself. Gives what to call when the
+  // player is seen, played, moves on and stops, or nothing when no more players are tracked.
+  function add(options) {
+      options = options || {};
+      var name = String(options.name || '').substring(0, MAX_NAME);
+      var player = String(options.player || '').toLowerCase().replace(/[^a-z0-9]/g, '').substring(0, 20);
+      if (!name || media.length >= MAX_MEDIA_PER_PAGE || count > MAX_INDEX) {
+          return null;
+      }
+      var state = {
+          element: options.element || null, index: count++, player: !player || player === 'html5' ? 'custom' : player,
+          kind: options.kind === 'audio' ? 'a' : 'v', custom: 1, name: name, named: true,
+          length: Number(options.length) || 0, unnamed: 0, seenAt: 0, played: 0, playing: 0, waited: 0, watched: 0, parts: 0, at: 0, sent: '', sentAt: 0
+      };
+      media.push(state);
+      if (observer && state.element) {
+          observer.observe(state.element);
+      }
+      return {
+          seen: safely(function () {
+              seen(state);
+          }),
+          play: safely(function (position) {
+              started(state, Number(position) || 0);
+          }),
+          progress: safely(function (position, length) {
+              state.length = Number(length) || state.length;
+              progressed(state, Number(position) || 0, MAX_STEP_FRAME);
+          }),
+          stop: safely(function () {
+              stopped(state);
+          }),
+          size: safely(function (width, height) {
+              state.width = Math.round(Number(width)) || 0;
+              state.height = Math.round(Number(height)) || 0;
+          }),
+          fullScreen: safely(function () {
+              state.full = 1;
+          })
+      };
+  }
+
+  window.RebelMedia = { add: add };
 
   // The events of a player do not bubble, so they are caught on their way down.
   document.addEventListener('play', safely(onPlay), true);

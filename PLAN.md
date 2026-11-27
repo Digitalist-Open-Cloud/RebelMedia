@@ -19,17 +19,29 @@ Pick by what the first users run into.
 The media parameters of Matomo's HTTP Tracking API are read. Left to look at:
 
 - Try it with a real tracker for apps (Android, iOS) that sends them.
-- `ma_w`, `ma_h` and `ma_fs` are not stored. Store them when a report asks for the size of the
-  player or for full screen.
+- The size of the picture is not known of YouTube and Vimeo players.
 - With Matomo's own Media Analytics active, the parameters are left to it. A setting to take
   them anyway, for a site that moves from one plugin to the other.
 
 ### Other embedded players
 
-YouTube and Vimeo are tracked. Players of other services (Screen9, Quickchannel) the same way
-when they tell what they do in messages to the page: a pattern for the address in `FRAMES` and
-a function for their messages in `tracker.js`. A function for a website to report a player of
-its own covers the rest.
+YouTube and Vimeo are followed by themselves. A website reports any other player with
+`RebelMedia.add`. What the public documentation of other services says, not tried against a
+real player:
+
+| Service | Can it be followed without the script of the service? |
+|---|---|
+| Screen9 and Quickchannel (one service, frames from `api.screen9.com/embed/`) | No documented messages. Their `iframe-api.js` attaches to a frame and has `play`, `pause`, `ended` and `timeupdate`, so a website can pass them on to `RebelMedia.add`. Their script embed builds on a `<video>` element of the page, which may be followed as it is |
+| Mediaflow (`play.mediaflow.com/ovp/`) | Yes, documented messages for play, pause and ended. The position has to be asked for, or `timeupdate` added to the address of the frame. No length |
+| Kaltura | Only when the owner of the player has turned on its "Post message bridge" |
+| TwentyThree, Qbrick | Their own script only |
+
+To do, by what the websites we host use:
+
+- Look at a real page with a Screen9 or Quickchannel player: is its script embed followed as a
+  `<video>` element? Write the lines for the frame embed into the README once tried.
+- Mediaflow in `FRAMES`, after a look at a real player.
+- The older Quickchannel players for webcasts have no public documentation. Look at a real page.
 
 ### More about one video
 

@@ -240,6 +240,33 @@ class TrackingTest extends IntegrationTestCase
         $this->assertEquals(['2024-03-03' => 0, '2024-03-04' => 2, '2024-03-05' => 1], $plays);
     }
 
+    public function testAVideoIsReportedWithTheSizesOfItsPictureAndItsPlaysInFullScreen()
+    {
+        SiteWithMedia::trackMediaOfFiveVisits();
+        $tracker = SiteWithMedia::startVisit(1);
+        // The quality changes while it plays, and full screen is left again.
+        $media = ['ma_id' => 'p1', 'ma_ti' => SiteWithMedia::PERMIT, 'ma_mt' => 'video', 'ma_le' => 200];
+        $this->trackWith($tracker, $media + ['ma_st' => 5, 'ma_w' => 640, 'ma_h' => 360, 'ma_fs' => 1]);
+        $this->trackWith($tracker, $media + ['ma_st' => 20, 'ma_w' => 1280, 'ma_h' => 720, 'ma_fs' => 0]);
+        $this->trackWith($tracker, $media + ['ma_st' => 30]);
+
+        $sizes = MediaApi::getInstance()->getSizes(1, 'day', self::DAY, SiteWithMedia::PERMIT);
+
+        $this->assertSame(['1280x720', '1920x1080'], $sizes->getColumn('label'));
+        $this->assertSame([2, 1], $sizes->getColumn('nb_media_plays'));
+        $this->assertEquals(2, $this->report()->getRowFromLabel(SiteWithMedia::PERMIT)->getColumn('nb_media_fullscreen'));
+        $this->assertSame(0, MediaApi::getInstance()->getSizes(1, 'day', self::DAY, SiteWithMedia::PODCAST)->getRowsCount());
+    }
+
+    public function testTheSizesOfThePictureNeedViewAccessToTheirWebsite()
+    {
+        FakeAccess::$superUser = false;
+        FakeAccess::$idSitesView = [1];
+        $this->expectException(NoAccessException::class);
+
+        MediaApi::getInstance()->getSizes(2, 'day', self::DAY, 'Intro');
+    }
+
     public function testAVideoIsReportedWithTheKindsOfDeviceItWasSeenOn()
     {
         SiteWithMedia::trackMediaOfFiveVisits();

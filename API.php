@@ -26,8 +26,8 @@ class API extends \Piwik\Plugin\API
     /**
      * A row for each video or recording, the most seen first: media_kind (video or audio),
      * media_length in seconds, nb_media_impressions for the page views it was seen in,
-     * nb_media_plays, and nb_media_part_0 to nb_media_part_19 for the plays that had each
-     * twentieth of it. Its subtable is getPages.
+     * nb_media_plays, nb_media_fullscreen for the plays that were in full screen, and
+     * nb_media_part_0 to nb_media_part_19 for the plays that had each twentieth of it. Its subtable is getPages.
      *
      * Asked for through the API it also has media_play_rate, avg_media_time_watched and
      * avg_media_time_to_play in seconds, and media_finish_rate for the plays that had its last
@@ -92,10 +92,51 @@ class API extends \Piwik\Plugin\API
     {
         Piwik::checkUserHasViewAccess($idSite);
 
+        $table = $this->rowsOfMedia(Media::DEVICES, $idSite, $period, $date, $name, $segment);
+        $table->filter('Sort', ['nb_media_impressions', 'desc']);
+        $table->filter('ColumnCallbackReplace', ['label', 'Piwik\\Plugins\\DevicesDetection\\getDeviceTypeLabel']);
+
+        return $table;
+    }
+
+    /**
+     * The sizes of the picture a video was played in, as 1920x1080, the most played first, with
+     * nb_media_plays. A play is counted with the latest size it had.
+     *
+     * @param int $idSite
+     * @param string $period
+     * @param string $date
+     * @param string $name the label of the row of getMedia
+     * @param string|bool $segment
+     * @return DataTable|DataTable\Map
+     */
+    public function getSizes($idSite, $period, $date, $name, $segment = false)
+    {
+        Piwik::checkUserHasViewAccess($idSite);
+
+        $table = $this->rowsOfMedia(Media::SIZES, $idSite, $period, $date, $name, $segment);
+        $table->filter('Sort', ['nb_media_plays', 'desc']);
+
+        return $table;
+    }
+
+    /**
+     * The rows of one video in a record that has a row for each video and something more,
+     * labelled with what the more is.
+     *
+     * @param int $idSite
+     * @param string $period
+     * @param string $date
+     * @param string $name
+     * @param string|bool $segment
+     * @return DataTable|DataTable\Map
+     */
+    private function rowsOfMedia(string $record, $idSite, $period, $date, $name, $segment)
+    {
         // The name comes encoded for HTML through the API and as it is from PHP. It is stored encoded.
         $prefix = Common::sanitizeInputValue(Common::unsanitizeInputValue((string) $name)) . Media::SEPARATOR;
 
-        $table = Archive::createDataTableFromArchive(Media::DEVICES, $idSite, $period, $date, $segment);
+        $table = Archive::createDataTableFromArchive($record, $idSite, $period, $date, $segment);
         $table->filter(function (DataTable $table) use ($prefix) {
             foreach ($table->getRows() as $id => $row) {
                 $label = (string) $row->getColumn('label');
@@ -106,8 +147,6 @@ class API extends \Piwik\Plugin\API
                 }
             }
         });
-        $table->filter('Sort', ['nb_media_impressions', 'desc']);
-        $table->filter('ColumnCallbackReplace', ['label', 'Piwik\\Plugins\\DevicesDetection\\getDeviceTypeLabel']);
 
         return $table;
     }

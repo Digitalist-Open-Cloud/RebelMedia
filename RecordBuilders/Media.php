@@ -29,6 +29,9 @@ class Media extends RecordBuilder
     // A row for each video and kind of device, labelled with the name, this and the kind of device.
     public const DEVICES = 'RebelMedia_devices';
 
+    // A row for each video and size of the picture it was played in, labelled as DEVICES is.
+    public const SIZES = 'RebelMedia_sizes';
+
     // Never in a name: a name is stored encoded for HTML.
     public const SEPARATOR = ' > ';
 
@@ -42,7 +45,7 @@ class Media extends RecordBuilder
 
     public function getRecordMetadata(ArchiveProcessor $archiveProcessor): array
     {
-        return [Record::make(Record::TYPE_BLOB, self::RECORD), Record::make(Record::TYPE_BLOB, self::DEVICES)];
+        return [Record::make(Record::TYPE_BLOB, self::RECORD), Record::make(Record::TYPE_BLOB, self::DEVICES), Record::make(Record::TYPE_BLOB, self::SIZES)];
     }
 
     protected function aggregate(ArchiveProcessor $archiveProcessor): array
@@ -52,7 +55,11 @@ class Media extends RecordBuilder
         $grouping = $queryBuilder->getForcedInnerGroupBySubselect();
         $queryBuilder->forceInnerGroupBySubselect(LogQueryBuilder::FORCE_INNER_GROUP_BY_NO_SUBSELECT);
         try {
-            return [self::RECORD => $this->countMedia($archiveProcessor), self::DEVICES => $this->countDevices($archiveProcessor)];
+            return [
+                self::RECORD => $this->countMedia($archiveProcessor),
+                self::DEVICES => $this->countDevices($archiveProcessor),
+                self::SIZES => $this->countSizes($archiveProcessor),
+            ];
         } finally {
             $queryBuilder->forceInnerGroupBySubselect($grouping);
         }
@@ -70,7 +77,8 @@ class Media extends RecordBuilder
 
         $query = $logAggregator->generateQuery(
             "$log.media_name AS label, MAX($log.kind) AS media_kind, MAX($log.length) AS media_length, COUNT(*) AS nb_media_impressions,
-             SUM($log.played) AS nb_media_plays, SUM($log.time_watched) AS sum_media_time_watched, SUM($log.time_to_play) AS sum_media_time_to_play" . $parts,
+             SUM($log.played) AS nb_media_plays, SUM($log.time_watched) AS sum_media_time_watched, SUM($log.time_to_play) AS sum_media_time_to_play,
+             SUM($log.fullscreen) AS nb_media_fullscreen" . $parts,
             [$log],
             $logAggregator->getWhereStatement($log, 'server_time'),
             'label',
@@ -121,6 +129,27 @@ class Media extends RecordBuilder
                 'nb_media_impressions' => (int) $row['nb_media_impressions'],
                 'nb_media_plays' => (int) $row['nb_media_plays'],
             ]);
+        }
+
+        return $table;
+    }
+
+    private function countSizes(ArchiveProcessor $archiveProcessor): DataTable
+    {
+        $logAggregator = $archiveProcessor->getLogAggregator();
+        $log = LogMedia::TABLE;
+
+        $query = $logAggregator->generateQuery(
+            "$log.media_name AS media_name, CONCAT($log.width, 'x', $log.height) AS size, COUNT(*) AS nb_media_plays",
+            [$log],
+            $logAggregator->getWhereStatement($log, 'server_time', "$log.played = 1 AND $log.width > 0 AND $log.height > 0"),
+            'media_name, size',
+            'nb_media_plays DESC'
+        );
+
+        $table = new DataTable();
+        foreach ($logAggregator->getDb()->fetchAll($query['sql'], $query['bind']) as $row) {
+            $table->addRowFromSimpleArray(['label' => $row['media_name'] . self::SEPARATOR . $row['size'], 'nb_media_plays' => (int) $row['nb_media_plays']]);
         }
 
         return $table;

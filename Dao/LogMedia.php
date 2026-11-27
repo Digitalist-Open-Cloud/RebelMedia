@@ -47,6 +47,9 @@ class LogMedia
             `time_to_play` INT UNSIGNED NOT NULL DEFAULT 0,
             `time_watched` INT UNSIGNED NOT NULL DEFAULT 0,
             `parts` INT UNSIGNED NOT NULL DEFAULT 0,
+            `width` SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+            `height` SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+            `fullscreen` TINYINT UNSIGNED NOT NULL DEFAULT 0,
             `page_url` VARCHAR(500) NOT NULL DEFAULT '',
             PRIMARY KEY (`idlog`),
             UNIQUE KEY `media_of_pageview` (`idvisit`, `idpageview`, `media_key`),
@@ -61,7 +64,8 @@ class LogMedia
 
     /**
      * Stores a video or recording of a page view, or brings the row it has up to date. What was
-     * played stays played. The name is the latest, as a player in a frame tells its name late.
+     * played stays played, and a play that was in full screen once stays so. The name and the
+     * size of the picture are the latest: a player tells its name late and changes its quality.
      *
      * @param array<string, mixed> $row
      */
@@ -76,7 +80,10 @@ class LogMedia
                 played = GREATEST(played, VALUES(played)),
                 time_to_play = IF(time_to_play > 0, time_to_play, VALUES(time_to_play)),
                 time_watched = GREATEST(time_watched, VALUES(time_watched)),
-                parts = parts | VALUES(parts)',
+                parts = parts | VALUES(parts),
+                width = IF(VALUES(width) > 0, VALUES(width), width),
+                height = IF(VALUES(height) > 0, VALUES(height), height),
+                fullscreen = GREATEST(fullscreen, VALUES(fullscreen))',
             $this->table(),
             implode(', ', $columns),
             implode(', ', array_fill(0, count($columns), '?'))

@@ -54,6 +54,7 @@ function load({ players = [], siteId = 1, onScreen = true, title = "", shared = 
     window, document, (callback) => timers.push(callback), { now: () => env.now },
   );
   env.document = document;
+  env.window = window;
   env.fire = (type, target, after = 0) => { env.now += after; listeners[type] && listeners[type]({ target }); };
   // Plays a player from one second of it to another, a second at a time.
   env.play = (target, from, to) => {
@@ -359,4 +360,80 @@ Deno.test("a player in a frame that the visitor leaves before it told its name i
   env.fire("pagehide");
 
   assertEquals(env.requests.map((request) => [request.rmm_n, request.rmm_s]), [["1084537", "0"]]);
+});
+
+Deno.test("a website can report a player of its own", () => {
+  const env = load();
+  const own = env.window.RebelMedia.add({ name: "Our film", player: "Screen9", length: 100 });
+  assertEquals(env.requests.length, 0);
+
+  own.seen();
+  env.now += 3000;
+  own.play(0);
+  for (let second = 1; second <= 12; second++) {
+    env.now += 1000;
+    own.progress(second);
+  }
+  // A jump is not played.
+  own.progress(90);
+  env.now += 2000;
+  own.progress(92, 200);
+  own.stop();
+
+  assertEquals(env.requests.map((request) => request.rmm_s), ["0", "1", "1"]);
+  assertEquals(env.last(), { ca: "1", rmm_n: "Our film", rmm_i: "0", rmm_k: "v", rmm_y: "screen9", rmm_l: "200", rmm_s: "1", rmm_w: "3", rmm_t: "14", rmm_b: String(1 << 9 | 0b111) });
+});
+
+Deno.test("a player a website reports is seen by its element, is sent on leave, and stays when the page changes", () => {
+  const element = { tagName: "DIV" };
+  const env = load();
+  const own = env.window.RebelMedia.add({ name: "Episode 14", kind: "audio", element });
+  const other = env.window.RebelMedia.add({ name: "Without an element", player: "html5" });
+  assertEquals(env.requests.map((request) => [request.rmm_n, request.rmm_k, request.rmm_y]), [["Episode 14", "a", "custom"]]);
+
+  other.play(0);
+  env.pageChanges();
+  env.wait();
+  env.now += 4000;
+  other.progress(4, 60);
+  env.fire("pagehide");
+
+  assertEquals([env.last().rmm_n, env.last().rmm_y, env.last().rmm_t], ["Without an element", "custom", "4"]);
+  assertEquals(own.seen(), undefined);
+});
+
+Deno.test("a website can tell the size of the picture and full screen of its own player", () => {
+  const env = load();
+  const own = env.window.RebelMedia.add({ name: "Our film", length: 100 });
+
+  own.play(0);
+  own.size(1920.4, 1080);
+  own.fullScreen();
+  env.now += 1000;
+  own.progress(1);
+  own.stop();
+
+  assertEquals([env.requests[0].rmm_x, env.requests[0].rmm_f], [undefined, undefined]);
+  assertEquals([env.last().rmm_x, env.last().rmm_h, env.last().rmm_f], ["1920", "1080", "1"]);
+});
+
+Deno.test("a player without a name is not added", () => {
+  const env = load();
+
+  assertEquals(env.window.RebelMedia.add({}), null);
+  assertEquals(env.window.RebelMedia.add(), null);
+});
+
+Deno.test("a video is sent with the size of its picture, and with full screen once it was played so", () => {
+  const video = player({ src: "/media/intro.mp4" }, { videoWidth: 1280, videoHeight: 720 });
+  const env = load({ players: [video] });
+
+  env.play(video, 0, 2);
+  env.document.fullscreenElement = { contains: (element) => element === video };
+  env.play(video, 2, 4);
+  env.document.fullscreenElement = null;
+  env.fire("pause", video);
+
+  assertEquals([env.requests[0].rmm_x, env.requests[0].rmm_h, env.requests[0].rmm_f], ["1280", "720", undefined]);
+  assertEquals([env.last().rmm_x, env.last().rmm_h, env.last().rmm_f], ["1280", "720", "1"]);
 });

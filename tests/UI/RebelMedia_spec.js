@@ -59,7 +59,9 @@ describe('RebelMedia', function () {
 
     it('should draw the curve of the most seen video and of the row that is picked', async function () {
         expect(await texts('.rebelMediaPicked')).to.deep.equal(['How to apply for a building permit']);
-        expect(await texts('.rebelMediaPickedFacts')).to.deep.equal(['Those who play it press play 0:06 after they see it, on average.']);
+        expect(await texts('.rebelMediaPickedFacts')).to.deep.equal(['Those who play it press play 0:06 after they see it, on average. 50% of the plays were in full screen.']);
+        await page.waitForSelector('.rebelMediaSizes tbody tr');
+        expect(await texts('.rebelMediaSizes tbody tr')).to.deep.equal(['1280x720 1', '1920x1080 1']);
         const first = await curveOfPicked();
 
         await page.click('.rebelMediaList tbody tr:nth-child(2)');

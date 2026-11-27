@@ -53,8 +53,8 @@ class SiteWithMedia extends Fixture
     {
         $permit = ['rmm_l' => 200];
         $podcast = ['rmm_k' => 'a', 'rmm_l' => 600];
-        self::trackMedia(self::startVisit(1, $day), self::PERMIT, $permit + ['rmm_s' => 1, 'rmm_w' => 8, 'rmm_t' => 200, 'rmm_b' => self::ALL]);
-        self::trackMedia(self::startVisit(1, $day), self::PERMIT, $permit + ['rmm_s' => 1, 'rmm_w' => 4, 'rmm_t' => 100, 'rmm_b' => self::HALF]);
+        self::trackMedia(self::startVisit(1, $day), self::PERMIT, $permit + ['rmm_s' => 1, 'rmm_w' => 8, 'rmm_t' => 200, 'rmm_b' => self::ALL, 'rmm_x' => 1920, 'rmm_h' => 1080, 'rmm_f' => 1]);
+        self::trackMedia(self::startVisit(1, $day), self::PERMIT, $permit + ['rmm_s' => 1, 'rmm_w' => 4, 'rmm_t' => 100, 'rmm_b' => self::HALF, 'rmm_x' => 1280, 'rmm_h' => 720]);
         self::trackMedia(self::startVisit(1, $day), self::PERMIT, $permit);
         self::trackMedia(self::startVisit(1, $day), self::PODCAST, $podcast + ['rmm_s' => 1, 'rmm_t' => 300, 'rmm_b' => self::HALF]);
         self::trackMedia(self::startVisit(1, $day), self::PODCAST, $podcast + ['rmm_s' => 1, 'rmm_t' => 60, 'rmm_b' => self::TENTH]);

@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Own player - RebelMedia demo</title>
+<link rel="stylesheet" href="demo.css">
+<script src="demo.js"></script>
+</head>
+<body>
+<header>
+  <b>Demo municipality</b>
+  <nav><a href="index.html">Building permits</a><a href="meetings.html">Council meetings</a><a href="podcast.html">Podcast</a><a href="embedded.html">Embedded</a><a href="own.html">Own player</a></nav>
+</header>
+<main>
+<h1>A player of our own</h1>
+<p>A player the tracker does not know is reported by the website, with <code>RebelMedia.add</code>.</p>
+<div id="own" style="background:#1b2428;color:#fff;padding:24px;border-radius:6px">
+  <button type="button" id="toggle">Play</button>
+  <span id="position">0:00</span> of 0:30
+</div>
+<script>
+// A stand-in for a player: it counts a second for each second it plays, up to thirty.
+var LENGTH = 30, position = 0, timer = null, report = null;
+_paq.push([function () {
+    report = window.RebelMedia.add({ name: 'A film in a player of our own', player: 'demo', length: LENGTH, element: document.getElementById('own') });
+}]);
+document.getElementById('toggle').addEventListener('click', function () {
+    if (timer) {
+        clearInterval(timer);
+        timer = null;
+        this.textContent = 'Play';
+        if (report) report.stop();
+        return;
+    }
+    this.textContent = 'Pause';
+    if (report) report.play(position);
+    timer = setInterval(function () {
+        position = Math.min(LENGTH, position + 1);
+        document.getElementById('position').textContent = '0:' + ('0' + position).slice(-2);
+        if (report) report.progress(position);
+        if (position === LENGTH) document.getElementById('toggle').click();
+    }, 1000);
+});
+</script>
+</main>
+<footer>A fake website for trying RebelMedia. Tracked as website <span id="site"></span> in Matomo.</footer>
+</body>
+</html>

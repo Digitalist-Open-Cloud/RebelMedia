@@ -30,7 +30,7 @@ class GetOverview extends Widget
 
     private const TEXTS = [
         'tilePlayed', 'tileHalf', 'tileEnd', 'sayUnplayed', 'sayLost', 'sayKept', 'name', 'video', 'audio',
-        'seen', 'played', 'plays', 'timeWatched', 'finished', 'stillWatching', 'allMedia', 'stillAt', 'page', 'device', 'pressPlayAfter',
+        'seen', 'played', 'plays', 'timeWatched', 'finished', 'stillWatching', 'allMedia', 'stillAt', 'page', 'device', 'pressPlayAfter', 'size', 'inFullScreen',
     ];
 
     public static function configure(WidgetConfig $config)
