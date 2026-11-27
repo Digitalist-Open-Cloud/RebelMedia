@@ -1,18 +1,18 @@
-<div class="rebelMedia" data-texts="{{ texts|json_encode }}" data-over-time="{{ overTime }}">
-    <p class="rebelMediaHelp">{{ 'RebelMedia_Help'|translate }}</p>
+<div class="rebelMedia" data-texts="{{ texts|json_encode }}" data-over-time="{{ overTime }}" data-kind="{{ kind }}">
+    <p class="rebelMediaHelp">{{ texts.help }}</p>
 
     <div class="rebelMediaReport" hidden>
         <div class="rebelMediaTiles"></div>
         <div class="rebelMediaSay"></div>
 
-        <p class="rebelMediaHelp">{{ 'RebelMedia_ListHelp'|translate }}</p>
+        <p class="rebelMediaHelp">{{ texts.listHelp }}</p>
         <div class="rebelMediaScroll"><table class="rebelMediaList"></table></div>
 
         <h3 class="rebelMediaPickedName"></h3>
         <p class="rebelMediaHelp rebelMediaPickedFacts"></p>
         <div class="rebelMediaLegend">
             <span><i class="rebelMediaOne"></i><span class="rebelMediaPicked"></span></span>
-            <span><i class="rebelMediaAll"></i>{{ 'RebelMedia_AllMedia'|translate }}</span>
+            <span><i class="rebelMediaAll"></i>{{ texts.allMedia }}</span>
         </div>
         <div class="rebelMediaCurve"></div>
         <p class="rebelMediaHelp">{{ 'RebelMedia_CurveHelp'|translate }}</p>

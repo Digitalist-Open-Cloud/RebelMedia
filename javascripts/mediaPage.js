@@ -72,6 +72,11 @@
         return all;
     }
 
+    // The sum is not in the answer, the average of the plays is.
+    function timeTotal(row) {
+        return (row.avg_media_time_watched || 0) * (row.nb_media_plays || 0);
+    }
+
     function polyline(shares, className, x, y) {
         return svg('polyline', { 'class': className, points: shares.map(function (share, part) { return x(part) + ',' + y(share); }).join(' ') });
     }
@@ -82,9 +87,18 @@
         var shares = still(all);
         var box = root.querySelector('.rebelMediaTiles');
         box.textContent = '';
-        [[all.nb_media_impressions ? all.nb_media_plays / all.nb_media_impressions : 0, texts.tilePlayed], [shares[HALF], texts.tileHalf], [shares[PARTS - 1], texts.tileEnd]].forEach(function (one) {
+        var tiles = [[all.nb_media_impressions ? all.nb_media_plays / all.nb_media_impressions : 0, texts.tilePlayed], [shares[HALF], texts.tileHalf], [shares[PARTS - 1], texts.tileEnd]]
+            .map(function (one) { return [number(100 * one[0]), one[1]]; });
+        // What only one kind has something to say about.
+        if (root.rebelMedia.kind === 'video' && all.nb_media_plays) {
+            tiles.push([number(100 * (all.nb_media_fullscreen || 0) / all.nb_media_plays), texts.tileFullScreen]);
+        }
+        if (root.rebelMedia.kind === 'audio') {
+            tiles.push([time(rows.reduce(function (total, row) { return total + timeTotal(row); }, 0)), texts.tileTimeTotal]);
+        }
+        tiles.forEach(function (one) {
             var tile = box.appendChild(el('div', 'rebelMediaTile'));
-            tile.appendChild(el('strong', '', number(100 * one[0])));
+            tile.appendChild(el('strong', '', one[0]));
             tile.appendChild(el('span', '', one[1]));
         });
 
@@ -114,7 +128,8 @@
         table.textContent = '';
 
         var head = table.appendChild(el('thead')).appendChild(el('tr'));
-        [texts.name, texts.seen, texts.played, texts.plays, texts.timeWatched, texts.finished, texts.stillWatching].forEach(function (text) {
+        var more = { video: texts.fullScreen, audio: texts.timeTotal }[state.kind];
+        [texts.name, texts.seen, texts.played, texts.plays, texts.timeWatched, texts.finished].concat(more ? [more] : [], [texts.stillWatching]).forEach(function (text) {
             head.appendChild(el('th', '', text));
         });
 
@@ -126,7 +141,7 @@
 
             var name = tr.appendChild(el('td'));
             name.appendChild(el('strong', '', row.label));
-            name.appendChild(el('small', '', texts[row.media_kind] + (row.media_length ? ' · ' + time(row.media_length) : '')));
+            name.appendChild(el('small', '', (state.kind ? [] : [texts[row.media_kind]]).concat(row.media_length ? [time(row.media_length)] : []).join(' · ')));
 
             tr.appendChild(el('td', '', number(row.nb_media_impressions)));
             var rate = tr.appendChild(el('td', '', percent(row.media_play_rate)));
@@ -134,6 +149,11 @@
             tr.appendChild(el('td', '', number(row.nb_media_plays)));
             tr.appendChild(el('td', '', row.nb_media_plays ? time(row.avg_media_time_watched) : ''));
             tr.appendChild(el('td', '', row.nb_media_plays && row.media_length ? percent(row.media_finish_rate) : ''));
+            if (state.kind === 'video') {
+                tr.appendChild(el('td', '', row.nb_media_plays ? percent((row.nb_media_fullscreen || 0) / row.nb_media_plays) : ''));
+            } else if (state.kind === 'audio') {
+                tr.appendChild(el('td', '', row.nb_media_plays ? time(timeTotal(row)) : ''));
+            }
 
             var spark = tr.appendChild(el('td'));
             if (row.nb_media_plays && row.media_length) {
@@ -317,7 +337,7 @@
     }
 
     function start(root) {
-        var state = root.rebelMedia = { texts: JSON.parse(root.getAttribute('data-texts')), rows: [], picked: 0, asked: 0 };
+        var state = root.rebelMedia = { texts: JSON.parse(root.getAttribute('data-texts')), kind: root.getAttribute('data-kind'), rows: [], picked: 0, asked: 0 };
         var ajax = new window.ajaxHelper();
         // The rates as numbers and not as texts.
         ajax.addParams({ module: 'API', method: 'RebelMedia.getMedia', format: 'json', format_metrics: 0, filter_limit: 100 }, 'get');
@@ -326,6 +346,7 @@
             if (!Array.isArray(rows)) {
                 return;
             }
+            rows = rows.filter(function (row) { return !state.kind || row.media_kind === state.kind; });
             rows.forEach(function (row) {
                 // Matomo stores what the tracker receives encoded for HTML.
                 row.label = window.piwikHelper.htmlDecode(String(row.label));

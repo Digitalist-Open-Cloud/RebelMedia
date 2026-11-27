@@ -11,11 +11,11 @@ namespace Piwik\Plugins\RebelMedia\Categories;
 
 use Piwik\Category\Subcategory;
 
-class VideoAndAudioSubcategory extends Subcategory
+class VideoSubcategory extends Subcategory
 {
-    public const ID = 'RebelMedia_VideoAndAudio';
+    public const ID = 'RebelMedia_Video';
 
     protected $categoryId = MediaCategory::ID;
     protected $id = self::ID;
-    protected $order = 1;
+    protected $order = 2;
 }

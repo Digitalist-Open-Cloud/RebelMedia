@@ -128,15 +128,20 @@ to it, and this plugin tracks only through its JavaScript tracker.
 
 ## The page
 
-"Media" in the reporting menu has the page "Video and audio", for the period and the segment
-picked in Matomo.
+"Media" in the reporting menu has the page "Overview", for the period and the segment picked in
+Matomo.
 
 - **Of 100.** How many of 100 who saw a video or recording pressed play, and how many of 100 who
   pressed play were there halfway and at the end.
 - **The list.** A row for each video or recording, the most seen first.
 - **The picked one.** Pick a row to see its curve next to all videos and recordings, how long
-  visitors wait before they press play, how many of its plays are in full screen, its plays in the latest twelve periods, the
-  pages it is on, the kinds of device it is seen on and the sizes of the picture it is played in.
+  visitors wait before they press play, how many of its plays are in full screen, its plays in
+  the latest twelve periods, the pages it is on, the kinds of device it is seen on and the sizes
+  of the picture it is played in.
+
+The pages "Video" and "Audio" are the same page for one kind. "Video" also tells how many of 100
+plays were in full screen, for all videos and for each. "Audio" tells the time that was listened
+to in total.
 
 ## The table
 

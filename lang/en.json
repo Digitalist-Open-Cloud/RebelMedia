@@ -39,12 +39,26 @@
         "Kind": "Kind",
         "Length": "Length",
         "TimeToPlay": "Time before play, average",
-        "MediaReportDocumentation": "The videos and recordings of the website as a table. Open a row to see the pages it is on. The page \"Video and audio\" shows the same numbers with the curve of each video.",
+        "MediaReportDocumentation": "The videos and recordings of the website as a table. Open a row to see the pages it is on. The page \"Overview\" shows the same numbers with the curve of each video.",
         "SeenDocumentation": "The page views in which at least half of the player was on the screen, or in which it was played.",
         "PlaysDocumentation": "The page views in which it was started. Playing it twice in one page view is one play.",
         "PlayedDocumentation": "The share of the page views it was seen in, in which it was played.",
         "TimeToPlayDocumentation": "The average time from when a visitor saw the player until they pressed play.",
         "TimeWatchedDocumentation": "The average time of the video or recording that was played in a play. What is jumped over does not count.",
-        "FinishedDocumentation": "The share of the plays that played some of the last twentieth of the video or recording."
+        "FinishedDocumentation": "The share of the plays that played some of the last twentieth of the video or recording.",
+        "HelpVideo": "The videos on the pages of the website: how many visitors had them in front of them, how many pressed play, and how much of them was played.",
+        "HelpAudio": "The recordings to listen to on the pages of the website: how many visitors had them in front of them, how many pressed play, and how much of them was played.",
+        "TilePlayedVideo": "of 100 who saw a video pressed play",
+        "TilePlayedAudio": "of 100 who saw a recording pressed play",
+        "TileFullScreen": "of 100 plays were in full screen",
+        "TileTimeTotal": "listened to in total",
+        "FullScreen": "In full screen",
+        "TimeTotal": "Time played, total",
+        "NameVideo": "Video",
+        "NameAudio": "Recording",
+        "AllMediaVideo": "All videos",
+        "AllMediaAudio": "All recordings",
+        "ListHelpVideo": "A row for each video. The small curve is how many of those who pressed play were still there, from start to end. Pick a row to see its curve below.",
+        "ListHelpAudio": "A row for each recording. The small curve is how many of those who pressed play were still there, from start to end. Pick a row to see its curve below."
     }
 }

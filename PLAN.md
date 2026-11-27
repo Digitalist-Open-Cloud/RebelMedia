@@ -8,7 +8,7 @@ What is left to do in RebelMedia, in the order it is worth doing.
   `<video>` with their own buttons are tracked, but each kind is worth a look.
 - Note how long tracking and archiving take on a website with much traffic. Each request about
   a video counts the rows of its visit.
-- Decide on the menu icon and on the name of the page, "Video and audio".
+- Decide on the menu icon and on the names of the pages.
 
 ## Next features
 

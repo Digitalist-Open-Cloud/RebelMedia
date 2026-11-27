@@ -6,9 +6,9 @@ describe('RebelMedia', function () {
         testEnvironment.save();
     });
 
-    async function open(idSite, selector) {
+    async function open(idSite, selector, subcategory = 'General_Overview') {
         const params = `idSite=${idSite}&period=day&date=2024-03-05`;
-        await page.goto(`?module=CoreHome&action=index&${params}#?${params}&category=RebelMedia_Media&subcategory=RebelMedia_VideoAndAudio`);
+        await page.goto(`?module=CoreHome&action=index&${params}#?${params}&category=RebelMedia_Media&subcategory=${subcategory}`);
         await page.waitForSelector(selector);
         await page.waitForNetworkIdle();
     }
@@ -31,7 +31,7 @@ describe('RebelMedia', function () {
             return [...category.querySelectorAll('ul a')].map((link) => link.textContent.trim()).slice(1);
         });
 
-        expect(menu).to.deep.equal(['Video and audio', 'Table']);
+        expect(menu).to.deep.equal(['Overview', 'Video', 'Audio', 'Table']);
     });
 
     it('should tell how many of 100 pressed play and stayed', async function () {
@@ -80,6 +80,25 @@ describe('RebelMedia', function () {
         const bars = await page.evaluate(() => [...document.querySelectorAll('.rebelMediaBars rect title')].map((title) => title.textContent));
         expect(bars.length).to.equal(12);
         expect(bars.slice(-2)).to.deep.equal(['2024-03-04: 0', '2024-03-05: 2']);
+    });
+
+    it('should have a page of the videos alone, with how many play in full screen', async function () {
+        await open(1, '.rebelMediaList tbody tr', 'RebelMedia_Video');
+
+        expect(await texts('.rebelMediaList tbody tr td:first-child')).to.deep.equal(['How to apply for a building permit 3:20']);
+        expect((await texts('.rebelMediaTile'))[0]).to.equal('67 of 100 who saw a video pressed play');
+        expect((await texts('.rebelMediaTile'))[3]).to.equal('50 of 100 plays were in full screen');
+        expect((await texts('.rebelMediaList thead th'))[6]).to.equal('In full screen');
+        expect((await texts('.rebelMediaList tbody tr td:nth-child(7)'))).to.deep.equal(['50%']);
+    });
+
+    it('should have a page of the recordings alone, with the time they were listened to', async function () {
+        await open(1, '.rebelMediaList tbody tr', 'RebelMedia_Audio');
+
+        expect(await texts('.rebelMediaList tbody tr td:first-child')).to.deep.equal(['The podcast 10:00']);
+        expect((await texts('.rebelMediaTile'))[3]).to.equal('6:00 listened to in total');
+        expect((await texts('.rebelMediaList thead th'))[6]).to.equal('Time played, total');
+        expect((await texts('.rebelMediaList tbody tr td:nth-child(7)'))).to.deep.equal(['6:00']);
     });
 
     it('should have the videos and recordings as a table of Matomo, with the pages under a row', async function () {

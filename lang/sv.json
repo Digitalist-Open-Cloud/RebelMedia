@@ -39,12 +39,26 @@
         "Kind": "Typ",
         "Length": "Längd",
         "TimeToPlay": "Tid före spelning, medel",
-        "MediaReportDocumentation": "Webbplatsens videor och inspelningar som en tabell. Öppna en rad för att se sidorna den finns på. Sidan \"Video och ljud\" visar samma siffror med kurvan för varje video.",
+        "MediaReportDocumentation": "Webbplatsens videor och inspelningar som en tabell. Öppna en rad för att se sidorna den finns på. Sidan \"Översikt\" visar samma siffror med kurvan för varje video.",
         "SeenDocumentation": "Sidvisningarna där minst halva spelaren var på skärmen, eller där den spelades.",
         "PlaysDocumentation": "Sidvisningarna där den startades. Att spela den två gånger i en sidvisning är en spelning.",
         "PlayedDocumentation": "Andelen av sidvisningarna där den sågs, i vilka den spelades.",
         "TimeToPlayDocumentation": "Den genomsnittliga tiden från att en besökare såg spelaren tills de tryckte på spela.",
         "TimeWatchedDocumentation": "Den genomsnittliga tiden av videon eller inspelningen som spelades i en spelning. Det som hoppas över räknas inte.",
-        "FinishedDocumentation": "Andelen av spelningarna som spelade något av den sista tjugondelen av videon eller inspelningen."
+        "FinishedDocumentation": "Andelen av spelningarna som spelade något av den sista tjugondelen av videon eller inspelningen.",
+        "HelpVideo": "Videor på webbplatsens sidor: hur många besökare som hade dem framför sig, hur många som tryckte på spela, och hur mycket av dem som spelades.",
+        "HelpAudio": "Inspelningar att lyssna på, på webbplatsens sidor: hur många besökare som hade dem framför sig, hur många som tryckte på spela, och hur mycket av dem som spelades.",
+        "TilePlayedVideo": "av 100 som såg en video tryckte på spela",
+        "TilePlayedAudio": "av 100 som såg en inspelning tryckte på spela",
+        "TileFullScreen": "av 100 spelningar var i helskärm",
+        "TileTimeTotal": "lyssnat totalt",
+        "FullScreen": "I helskärm",
+        "TimeTotal": "Spelad tid, totalt",
+        "NameVideo": "Video",
+        "NameAudio": "Inspelning",
+        "AllMediaVideo": "Alla videor",
+        "AllMediaAudio": "Alla inspelningar",
+        "ListHelpVideo": "En rad för varje video. Den lilla kurvan visar hur många av dem som tryckte på spela som var kvar, från början till slut. Välj en rad för att se dess kurva nedanför.",
+        "ListHelpAudio": "En rad för varje inspelning. Den lilla kurvan visar hur många av dem som tryckte på spela som var kvar, från början till slut. Välj en rad för att se dess kurva nedanför."
     }
 }

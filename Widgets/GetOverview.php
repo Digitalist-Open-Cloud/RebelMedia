@@ -11,7 +11,7 @@ namespace Piwik\Plugins\RebelMedia\Widgets;
 
 use Piwik\Piwik;
 use Piwik\Plugins\RebelMedia\Categories\MediaCategory;
-use Piwik\Plugins\RebelMedia\Categories\VideoAndAudioSubcategory;
+use Piwik\Plugins\RebelMedia\Categories\OverviewSubcategory;
 use Piwik\Period\Factory as PeriodFactory;
 use Piwik\Request;
 use Piwik\Site;
@@ -19,27 +19,35 @@ use Piwik\Widget\Widget;
 use Piwik\Widget\WidgetConfig;
 
 /**
- * The page of videos and recordings. Its script asks the API for them.
+ * The page of videos and recordings. Its script asks the API for them. The pages of videos alone
+ * and of recordings alone are the same page with one kind and its own words.
  *
  * Not named GetMedia: the report of that name has the address a widget of that name would have.
  */
 class GetOverview extends Widget
 {
+    // 'video', 'audio', or '' for both.
+    protected const KIND = '';
+    protected const SUBCATEGORY = OverviewSubcategory::ID;
+    protected const NAME = 'RebelMedia_VideoAndAudio';
+    protected const ORDER = 1;
+
     // The periods the plays of a video are shown over, the one of the page included.
     private const PERIODS_OVER_TIME = 12;
 
+    // A text with the kind after its name is used for that kind: tilePlayedAudio.
     private const TEXTS = [
-        'tilePlayed', 'tileHalf', 'tileEnd', 'sayUnplayed', 'sayLost', 'sayKept', 'name', 'video', 'audio',
+        'help', 'listHelp', 'tileFullScreen', 'tileTimeTotal', 'fullScreen', 'timeTotal', 'tilePlayed', 'tileHalf', 'tileEnd', 'sayUnplayed', 'sayLost', 'sayKept', 'name', 'video', 'audio',
         'seen', 'played', 'plays', 'timeWatched', 'finished', 'stillWatching', 'allMedia', 'stillAt', 'page', 'device', 'pressPlayAfter', 'size', 'inFullScreen',
     ];
 
     public static function configure(WidgetConfig $config)
     {
         $config->setCategoryId(MediaCategory::ID);
-        $config->setSubcategoryId(VideoAndAudioSubcategory::ID);
-        $config->setName(VideoAndAudioSubcategory::ID);
+        $config->setSubcategoryId(static::SUBCATEGORY);
+        $config->setName(static::NAME);
         $config->setIsWide();
-        $config->setOrder(1);
+        $config->setOrder(static::ORDER);
     }
 
     public function render()
@@ -58,9 +66,11 @@ class GetOverview extends Widget
 
         $texts = ['noData' => Piwik::translate('CoreHome_ThereIsNoDataForThisReport')];
         foreach (self::TEXTS as $text) {
-            $texts[$text] = Piwik::translate('RebelMedia_' . ucfirst($text));
+            $key = 'RebelMedia_' . ucfirst($text);
+            $ofKind = Piwik::translate($key . ucfirst(static::KIND));
+            $texts[$text] = static::KIND !== '' && $ofKind !== $key . ucfirst(static::KIND) ? $ofKind : Piwik::translate($key);
         }
 
-        return $this->renderTemplate('mediaPage', ['texts' => $texts, 'overTime' => $overTime]);
+        return $this->renderTemplate('mediaPage', ['texts' => $texts, 'overTime' => $overTime, 'kind' => static::KIND]);
     }
 }
