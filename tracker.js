@@ -19,11 +19,15 @@
   // tells its time less often than one on the page.
   var MAX_STEP = 2;
   var MAX_STEP_FRAME = 5;
+  // A broadcast with a window to go back in has a length that grows while it plays. One that
+  // grows more than this many seconds is taken for a broadcast, which has no length.
+  var LIVE_GROWTH = 3;
 
   // The players of other services, which tell what they do in messages to the page.
   var FRAMES = {
       youtube: /^https?:\/\/(www\.)?youtube(-nocookie)?\.com\/embed\//,
-      vimeo: /^https?:\/\/player\.vimeo\.com\/video\//
+      vimeo: /^https?:\/\/player\.vimeo\.com\/video\//,
+      quickchannel: /^https?:\/\/(qcnl\.tv\/e\/|api\.screen9\.com\/embed\/)/
   };
 
   // How long a request waits for a tracker that knows its website.
@@ -72,8 +76,13 @@
 
   // The name of the file, so the same video in two formats is one video. A stream that is put
   // together in the browser has an address that says nothing.
+  // ponytail: a name with six digits in a row among other signs is taken for one a machine made,
+  // which says less than the name of the page. A website with such names it wants kept sets data-rebel-media.
   function fileName(address) {
       var name = /^(blob|data):/.test(address) ? '' : String(address || '').split(/[?#]/)[0].split('/').pop().replace(/\.[a-z0-9]+$/i, '');
+      if (/\d{6}/.test(name) && /\D/.test(name)) {
+          return '';
+      }
       try {
           return decodeURIComponent(name);
       } catch (e) {
@@ -148,7 +157,12 @@
           return;
       }
       if (state.player === 'html5' && !gone) {
-          state.length = state.element.duration;
+          var length = state.element.duration;
+          if (isFinite(length) && length > 0) {
+              state.shortest = state.shortest || length;
+              state.live = state.live || (length > state.shortest + LIVE_GROWTH ? 1 : 0);
+          }
+          state.length = state.live ? 0 : length;
           state.name = mediaName(state.element);
           state.width = state.element.videoWidth || 0;
           state.height = state.element.videoHeight || 0;
@@ -161,7 +175,7 @@
           + '&rmm_s=' + state.played
           + '&rmm_w=' + state.waited
           + '&rmm_t=' + Math.round(state.watched)
-          + '&rmm_b=' + state.parts
+          + '&rmm_b=' + (state.live ? 0 : state.parts)
           + (state.width && state.height ? '&rmm_x=' + state.width + '&rmm_h=' + state.height : '')
           + (state.full ? '&rmm_f=1' : '')
           + (state.playing && !gone ? '&rmm_p=1' : '');
@@ -190,14 +204,18 @@
       }
   }, { threshold: 0.5 }) : null;
 
+  // Quickchannel takes its messages as they are, the others as text.
   function post(state, message) {
-      state.element.contentWindow.postMessage(JSON.stringify(message), '*');
+      state.element.contentWindow.postMessage(state.player === 'quickchannel' ? message : JSON.stringify(message), '*');
   }
 
   // Asks the player in a frame to tell what it does.
   function listen(state) {
       if (state.player === 'youtube') {
           post(state, { event: 'listening', id: state.index, channel: 'widget' });
+      } else if (state.player === 'quickchannel') {
+          // It answers when it is ready, and is asked for its events then.
+          post(state, { method: 'ping' });
       } else {
           var events = ['play', 'pause', 'ended', 'timeupdate'];
           for (var i = 0; i < events.length; i++) {
@@ -239,7 +257,8 @@
       };
       media.push(state);
       if (player !== 'html5') {
-          state.unnamed = state.named ? 0 : 1;
+          // Quickchannel has no name to wait for: the frame has it as its title.
+          state.unnamed = state.named || player === 'quickchannel' ? 0 : 1;
           setTimeout(safely(function () {
               release(state);
           }), NAME_WAIT_MS);
@@ -416,6 +435,34 @@
       }
   }
 
+  // The events of Quickchannel come without the position, which is asked for at each of them.
+  function onQuickchannel(state, data) {
+      if (data.method === 'ping' && !state.asked) {
+          state.asked = 1;
+          var events = ['play', 'pause', 'ended', 'timeupdate', 'durationchange'];
+          for (var i = 0; i < events.length; i++) {
+              post(state, { method: 'on', value: events[i] });
+          }
+          post(state, { method: 'getDuration' });
+      }
+      if (data.method === 'getDuration' && data.value) {
+          state.length = data.value;
+      }
+      if (data.method === 'getCurrentTime' && typeof data.value === 'number') {
+          progressed(state, data.value, MAX_STEP_FRAME);
+      }
+      if (data.event === 'play') {
+          started(state, state.at);
+          post(state, { method: 'getCurrentTime' });
+      } else if (data.event === 'timeupdate') {
+          post(state, { method: 'getCurrentTime' });
+      } else if (data.event === 'durationchange') {
+          post(state, { method: 'getDuration' });
+      } else if (data.event === 'pause' || data.event === 'ended') {
+          stopped(state);
+      }
+  }
+
   // What a player in a frame tells. Anything can send a message, so only the frames that are
   // tracked are listened to.
   function onMessage(event) {
@@ -424,7 +471,7 @@
           if (FRAMES[state.player] && !state.custom && state.element.contentWindow === event.source) {
               var data = typeof event.data === 'string' ? JSON.parse(event.data) : event.data;
               if (data && typeof data === 'object') {
-                  (state.player === 'youtube' ? onYouTube : onVimeo)(state, data);
+                  ({ youtube: onYouTube, quickchannel: onQuickchannel }[state.player] || onVimeo)(state, data);
               }
               return;
           }

@@ -69,7 +69,7 @@ class LogMedia
 
     /**
      * Stores a video or recording of a page view, or brings the row it has up to date. What was
-     * played stays played, and a play that was in full screen once stays so. The name and the
+     * played stays played, but a play that turns out to be a broadcast loses its length and parts, and a play that was in full screen once stays so. The name and the
      * size of the picture are the latest: a player tells its name late and changes its quality.
      *
      * @param array<string, mixed> $row
@@ -81,7 +81,8 @@ class LogMedia
             'INSERT INTO %s (%s) VALUES (%s)
              ON DUPLICATE KEY UPDATE
                 media_name = VALUES(media_name),
-                length = GREATEST(length, VALUES(length)),
+                parts = IF(VALUES(played) = 1 AND VALUES(length) = 0, 0, parts),
+                length = IF(VALUES(played) = 1, VALUES(length), GREATEST(length, VALUES(length))),
                 played = GREATEST(played, VALUES(played)),
                 time_to_play = IF(time_to_play > 0, time_to_play, VALUES(time_to_play)),
                 time_watched = GREATEST(time_watched, VALUES(time_watched)),

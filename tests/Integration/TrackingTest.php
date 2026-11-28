@@ -267,6 +267,17 @@ class TrackingTest extends IntegrationTestCase
         MediaApi::getInstance()->getSizes(2, 'day', self::DAY, 'Intro');
     }
 
+    public function testAPlayThatTurnsOutToBeABroadcastLosesItsLengthAndParts()
+    {
+        $tracker = SiteWithMedia::startVisit(1);
+        SiteWithMedia::trackMedia($tracker, 'P1', ['rmm_l' => 10880]);
+        SiteWithMedia::trackMedia($tracker, 'P1', ['rmm_l' => 10880, 'rmm_s' => 1, 'rmm_b' => 1 << 19]);
+        SiteWithMedia::trackMedia($tracker, 'P1', ['rmm_l' => 0, 'rmm_s' => 1, 'rmm_t' => 15]);
+
+        $log = $this->getLog();
+        $this->assertEquals([0, 0, 15], [$log[0]['length'], $log[0]['parts'], $log[0]['time_watched']]);
+    }
+
     public function testWhatIsPlayedRightNowIsToldWithThePlaysOfTheLastMinutes()
     {
         // Plays now, since four minutes.

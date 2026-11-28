@@ -317,7 +317,9 @@
         var chart = svg('svg', { viewBox: '0 0 ' + width + ' ' + height, role: 'img', 'aria-label': picked.label });
         [0, 0.5, 1].forEach(function (share) {
             chart.appendChild(svg('line', { x1: left, x2: width - right, y1: y(most * share), y2: y(most * share), 'class': 'rebelMediaAxis' }));
-            chart.appendChild(svg('text', { x: left - 6, y: y(most * share) + 4, 'text-anchor': 'end' }, number(most * share)));
+            if (Number.isInteger(most * share)) {
+                chart.appendChild(svg('text', { x: left - 6, y: y(most * share) + 4, 'text-anchor': 'end' }, number(most * share)));
+            }
         });
         [0, 0.25, 0.5, 0.75, 1].forEach(function (share) {
             var index = Math.round((viewers.length - 1) * share);

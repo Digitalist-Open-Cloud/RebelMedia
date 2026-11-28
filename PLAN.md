@@ -25,23 +25,32 @@ The media parameters of Matomo's HTTP Tracking API are read. Left to look at:
 
 ### Other embedded players
 
-YouTube and Vimeo are followed by themselves. A website reports any other player with
+YouTube, Vimeo and Quickchannel frames from `qcnl.tv/e/` are followed by themselves. A website reports any other player with
 `RebelMedia.add`. What the public documentation of other services says, not tried against a
 real player:
 
 | Service | Can it be followed without the script of the service? |
 |---|---|
-| Screen9 and Quickchannel (one service, frames from `api.screen9.com/embed/`) | No documented messages. Their `iframe-api.js` attaches to a frame and has `play`, `pause`, `ended` and `timeupdate`, so a website can pass them on to `RebelMedia.add`. Their script embed builds on a `<video>` element of the page, which may be followed as it is |
+| Screen9 frames from `api.screen9.com/embed/` | Taken for the same player as Quickchannel's, which they are one service with, and asked the same way. Not tried against a real one |
 | Mediaflow (`play.mediaflow.com/ovp/`) | Yes, documented messages for play, pause and ended. The position has to be asked for, or `timeupdate` added to the address of the frame. No length |
 | Kaltura | Only when the owner of the player has turned on its "Post message bridge" |
 | TwentyThree, Qbrick | Their own script only |
 
 To do, by what the websites we host use:
 
-- Look at a real page with a Screen9 or Quickchannel player: is its script embed followed as a
-  `<video>` element? Write the lines for the frame embed into the README once tried.
+- Look at a real page with a frame from `api.screen9.com/embed/`, and at one with the script
+  embed of Screen9 or Quickchannel: is it followed as a `<video>` element?
 - Mediaflow in `FRAMES`, after a look at a real player.
 - The older Quickchannel players for webcasts have no public documentation. Look at a real page.
+
+### Right now and broadcasts
+
+- "Right now" reads the latest plays from the log table on every call, 20000 at the most. Count
+  in SQL when a website has more at a time.
+- The viewers of a broadcast are archived with a row for every minute. Wider steps for long
+  periods if the records get large.
+- Two broadcasts of one name in a period are drawn as one curve. A curve for each, when asked for.
+- "Right now" has no segment and does not tell where in a video the viewers are.
 
 ### More about one video
 

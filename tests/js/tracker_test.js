@@ -16,7 +16,7 @@ const frame = (attributes) => {
     hasAttribute: (name) => name in attributes,
     addEventListener: (type, listener) => { element.listeners[type] = listener; },
   };
-  element.contentWindow = { postMessage: (message) => element.posted.push(JSON.parse(message)) };
+  element.contentWindow = { postMessage: (message) => element.posted.push(typeof message === "string" ? JSON.parse(message) : message) };
   return element;
 };
 
@@ -447,4 +447,47 @@ Deno.test("a video tells that it plays while it does, and not when it is paused"
   env.fire("pause", video);
 
   assertEquals([env.requests[0].rmm_p, playing, env.last().rmm_p], [undefined, "1", undefined]);
+});
+
+Deno.test("a Quickchannel video in a frame is asked for its events and its position, and named by the frame", () => {
+  const film = frame({ src: "https://qcnl.tv/e/moYVpEcVT4ircfAqhZ7cTQ", title: "This is Quickchannel" });
+  const env = load({ players: [film] });
+  assertEquals(env.requests.map((request) => [request.rmm_n, request.rmm_y]), [["This is Quickchannel", "quickchannel"]]);
+  assertEquals(film.posted, [{ method: "ping" }]);
+
+  film.posted.length = 0;
+  env.tell(film, { method: "ping" });
+  env.tell(film, { method: "ping" });
+  assertEquals(film.posted.map((message) => message.value ?? message.method), ["play", "pause", "ended", "timeupdate", "durationchange", "getDuration"]);
+
+  env.tell(film, { method: "getDuration", value: 200 });
+  env.tell(film, { event: "play" }, 3000);
+  for (let second = 1; second <= 12; second++) {
+    env.tell(film, { event: "timeupdate" }, 1000);
+    env.tell(film, { method: "getCurrentTime", value: second });
+  }
+  // A jump is not played.
+  env.tell(film, { method: "getCurrentTime", value: 150 });
+  env.tell(film, { event: "pause" });
+
+  assertEquals(film.posted[film.posted.length - 1], { method: "getCurrentTime" });
+  assertEquals(env.last(), { ca: "1", rmm_n: "This is Quickchannel", rmm_i: "0", rmm_k: "v", rmm_y: "quickchannel", rmm_l: "200", rmm_s: "1", rmm_w: "3", rmm_t: "12", rmm_b: "3" });
+});
+
+Deno.test("a stream whose length grows while it plays is a broadcast without a length and parts", () => {
+  const radio = player({ src: "/live/p1.m3u8" }, { tagName: "AUDIO", duration: 10880, currentTime: 10866 });
+  const env = load({ players: [radio] });
+
+  env.play(radio, 10866, 10870);
+  radio.duration = 10893;
+  env.play(radio, 10870, 10875);
+  env.fire("pause", radio);
+
+  assertEquals([env.requests[0].rmm_l, env.last().rmm_l, env.last().rmm_b, env.last().rmm_t], ["10880", "0", "0", "9"]);
+});
+
+Deno.test("a file with a name a machine made is named by the page", () => {
+  const env = load({ players: [player({ src: "/pod/p3_dokumentar_20261125_1246068827.mp3" }, { tagName: "AUDIO" })], shared: "The crash in the Andes" });
+
+  assertEquals(env.last().rmm_n, "The crash in the Andes");
 });
