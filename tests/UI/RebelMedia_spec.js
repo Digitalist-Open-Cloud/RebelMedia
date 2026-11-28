@@ -6,8 +6,8 @@ describe('RebelMedia', function () {
         testEnvironment.save();
     });
 
-    async function open(idSite, selector, subcategory = 'General_Overview') {
-        const params = `idSite=${idSite}&period=day&date=2024-03-05`;
+    async function open(idSite, selector, subcategory = 'General_Overview', date = '2024-03-05') {
+        const params = `idSite=${idSite}&period=day&date=${date}`;
         await page.goto(`?module=CoreHome&action=index&${params}#?${params}&category=RebelMedia_Media&subcategory=${subcategory}`);
         await page.waitForSelector(selector);
         await page.waitForNetworkIdle();
@@ -31,7 +31,7 @@ describe('RebelMedia', function () {
             return [...category.querySelectorAll('ul a')].map((link) => link.textContent.trim()).slice(1);
         });
 
-        expect(menu).to.deep.equal(['Overview', 'Video', 'Audio', 'Table']);
+        expect(menu).to.deep.equal(['Overview', 'Right now', 'Video', 'Audio', 'Table']);
     });
 
     it('should tell how many of 100 pressed play and stayed', async function () {
@@ -99,6 +99,28 @@ describe('RebelMedia', function () {
         expect((await texts('.rebelMediaTile'))[3]).to.equal('6:00 listened to in total');
         expect((await texts('.rebelMediaList thead th'))[6]).to.equal('Time played, total');
         expect((await texts('.rebelMediaList tbody tr td:nth-child(7)'))).to.deep.equal(['6:00']);
+    });
+
+    it('should show the viewers of a broadcast by the clock and not its parts', async function () {
+        await open(1, '.rebelMediaClock svg', 'RebelMedia_Video', '2024-03-04');
+
+        expect(await texts('.rebelMediaClockTiles .rebelMediaTile')).to.deep.equal([
+            '3 watched at the most, at 10:11', '3 watched some of it', '10:00 watched on average',
+        ]);
+        const viewers = await page.evaluate(() => [...document.querySelectorAll('.rebelMediaClock circle title')].map((title) => title.textContent));
+        expect(viewers.length).to.equal(25);
+        expect([viewers[0], viewers[10], viewers[24]]).to.deep.equal(['10:01: 2 watching', '10:11: 3 watching', '10:25: 2 watching']);
+        expect(await page.evaluate(() => document.querySelector('.rebelMediaStill').offsetParent)).to.equal(null);
+    });
+
+    it('should have a page of what is played right now, that says so when nothing is', async function () {
+        await open(1, '.rebelMediaNow .rebelMediaTile', 'RebelMedia_RightNow');
+
+        expect(await texts('.rebelMediaNow .rebelMediaTile')).to.deep.equal([
+            '0 are playing something right now', '0 plays started in the last 30 minutes', '0 videos and recordings are playing',
+        ]);
+        expect(await page.evaluate(() => document.querySelectorAll('.rebelMediaNow .rebelMediaBars rect').length)).to.equal(30);
+        expect(await texts('.rebelMediaNow .rebelMediaHint')).to.deep.equal(['Nothing has been played in the last 30 minutes.']);
     });
 
     it('should have the videos and recordings as a table of Matomo, with the pages under a row', async function () {

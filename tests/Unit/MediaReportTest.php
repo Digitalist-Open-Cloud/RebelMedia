@@ -33,6 +33,7 @@ class MediaReportTest extends TestCase
             'rmm_x' => '1280',
             'rmm_h' => '720',
             'rmm_f' => '1',
+            'rmm_p' => '1',
             'pv_id' => 'aB12cd',
             'url' => "http://example.org/o'neil/podcast?email=a@example.org#player",
         ]);
@@ -51,6 +52,7 @@ class MediaReportTest extends TestCase
             'width' => 1280,
             'height' => 720,
             'fullscreen' => 1,
+            'playing' => 1,
             'page_url' => 'http://example.org/o&#039;neil/podcast',
         ], $media);
     }
@@ -121,6 +123,7 @@ class MediaReportTest extends TestCase
             'width' => 0,
             'height' => 0,
             'fullscreen' => 0,
+            'playing' => 0,
             'page_url' => 'http://example.org/podcast',
         ], $media);
     }

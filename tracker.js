@@ -163,7 +163,8 @@
           + '&rmm_t=' + Math.round(state.watched)
           + '&rmm_b=' + state.parts
           + (state.width && state.height ? '&rmm_x=' + state.width + '&rmm_h=' + state.height : '')
-          + (state.full ? '&rmm_f=1' : '');
+          + (state.full ? '&rmm_f=1' : '')
+          + (state.playing && !gone ? '&rmm_p=1' : '');
       state.sentAt = Date.now();
       if (request === state.sent) {
           return;

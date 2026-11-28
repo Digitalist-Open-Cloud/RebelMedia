@@ -1,0 +1,14 @@
+<div class="rebelMedia rebelMediaNow" data-texts="{{ texts|json_encode }}" data-live="1">
+    <p class="rebelMediaHelp">{{ 'RebelMedia_NowHelp'|translate }}</p>
+
+    <div class="rebelMediaTiles"></div>
+
+    <h4>{{ 'RebelMedia_PlayingByMinute'|translate }}</h4>
+    <div class="rebelMediaBars"></div>
+
+    <div class="rebelMediaNowPlayed" hidden>
+        <h4>{{ 'RebelMedia_PlayedLately'|translate }}</h4>
+        <div class="rebelMediaScroll"><table class="rebelMediaPages rebelMediaNowList"></table></div>
+    </div>
+    <p class="rebelMediaHint" hidden>{{ 'RebelMedia_NothingPlayed'|translate }}</p>
+</div>

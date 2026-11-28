@@ -16,5 +16,5 @@ class GetVideo extends GetOverview
     protected const KIND = 'video';
     protected const SUBCATEGORY = VideoSubcategory::ID;
     protected const NAME = VideoSubcategory::ID;
-    protected const ORDER = 2;
+    protected const ORDER = 3;
 }

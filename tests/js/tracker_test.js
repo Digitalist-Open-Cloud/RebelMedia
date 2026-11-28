@@ -437,3 +437,14 @@ Deno.test("a video is sent with the size of its picture, and with full screen on
   assertEquals([env.requests[0].rmm_x, env.requests[0].rmm_h, env.requests[0].rmm_f], ["1280", "720", undefined]);
   assertEquals([env.last().rmm_x, env.last().rmm_h, env.last().rmm_f], ["1280", "720", "1"]);
 });
+
+Deno.test("a video tells that it plays while it does, and not when it is paused", () => {
+  const video = player();
+  const env = load({ players: [video] });
+
+  env.play(video, 0, 3);
+  const playing = env.last().rmm_p;
+  env.fire("pause", video);
+
+  assertEquals([env.requests[0].rmm_p, playing, env.last().rmm_p], [undefined, "1", undefined]);
+});

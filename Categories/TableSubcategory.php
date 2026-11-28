@@ -17,5 +17,5 @@ class TableSubcategory extends Subcategory
 
     protected $categoryId = MediaCategory::ID;
     protected $id = self::ID;
-    protected $order = 4;
+    protected $order = 5;
 }

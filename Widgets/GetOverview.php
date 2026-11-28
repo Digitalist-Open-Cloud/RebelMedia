@@ -37,7 +37,8 @@ class GetOverview extends Widget
 
     // A text with the kind after its name is used for that kind: tilePlayedAudio.
     private const TEXTS = [
-        'help', 'listHelp', 'tileFullScreen', 'tileTimeTotal', 'fullScreen', 'timeTotal', 'tilePlayed', 'tileHalf', 'tileEnd', 'sayUnplayed', 'sayLost', 'sayKept', 'name', 'video', 'audio',
+        'help', 'listHelp', 'tilePeak', 'tileWatchedSome', 'tileWatchedAverage', 'viewersAt',
+        'tileFullScreen', 'tileTimeTotal', 'fullScreen', 'timeTotal', 'tilePlayed', 'tileHalf', 'tileEnd', 'sayUnplayed', 'sayLost', 'sayKept', 'name', 'video', 'audio',
         'seen', 'played', 'plays', 'timeWatched', 'finished', 'stillWatching', 'allMedia', 'stillAt', 'page', 'device', 'pressPlayAfter', 'size', 'inFullScreen',
     ];
 
