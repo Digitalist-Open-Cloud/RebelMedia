@@ -267,6 +267,91 @@ class TrackingTest extends IntegrationTestCase
         MediaApi::getInstance()->getSizes(2, 'day', self::DAY, 'Intro');
     }
 
+    public function testAPlayThatTurnsOutToBeABroadcastLosesItsLengthAndParts()
+    {
+        $tracker = SiteWithMedia::startVisit(1);
+        SiteWithMedia::trackMedia($tracker, 'P1', ['rmm_l' => 10880]);
+        SiteWithMedia::trackMedia($tracker, 'P1', ['rmm_l' => 10880, 'rmm_s' => 1, 'rmm_b' => 1 << 19]);
+        SiteWithMedia::trackMedia($tracker, 'P1', ['rmm_l' => 0, 'rmm_s' => 1, 'rmm_t' => 15]);
+
+        $log = $this->getLog();
+        $this->assertEquals([0, 0, 15], [$log[0]['length'], $log[0]['parts'], $log[0]['time_watched']]);
+    }
+
+    public function testWhatIsPlayedRightNowIsToldWithThePlaysOfTheLastMinutes()
+    {
+        // Plays now, since four minutes.
+        $now = SiteWithMedia::startVisit(1);
+        $now->setForceVisitDateTime(self::DAY . ' 10:26:00');
+        SiteWithMedia::trackMedia($now, 'Council meeting', ['rmm_s' => 1, 'rmm_p' => 1]);
+        $now->setForceVisitDateTime(self::DAY . ' 10:29:50');
+        SiteWithMedia::trackMedia($now, 'Council meeting', ['rmm_s' => 1, 'rmm_p' => 1, 'rmm_t' => 230]);
+        // Played for two minutes and paused ten minutes ago.
+        $paused = SiteWithMedia::startVisit(1);
+        $paused->setForceVisitDateTime(self::DAY . ' 10:18:00');
+        SiteWithMedia::trackMedia($paused, 'Intro', ['rmm_l' => 300, 'rmm_s' => 1, 'rmm_p' => 1]);
+        $paused->setForceVisitDateTime(self::DAY . ' 10:20:00');
+        SiteWithMedia::trackMedia($paused, 'Intro', ['rmm_l' => 300, 'rmm_s' => 1, 'rmm_t' => 120]);
+        // Said it played two minutes ago and nothing since.
+        $gone = SiteWithMedia::startVisit(1);
+        $gone->setForceVisitDateTime(self::DAY . ' 10:28:00');
+        SiteWithMedia::trackMedia($gone, 'Intro', ['rmm_l' => 300, 'rmm_s' => 1, 'rmm_p' => 1]);
+        // Seen and not played, and a play on another website.
+        SiteWithMedia::trackMedia(SiteWithMedia::startVisit(1), 'Outro');
+        SiteWithMedia::trackMedia(SiteWithMedia::startVisit(2), 'Elsewhere', ['rmm_s' => 1, 'rmm_p' => 1]);
+
+        Date::$now = strtotime(self::DAY . ' 10:30:00 UTC');
+        $live = MediaApi::getInstance()->getLive(1);
+
+        $this->assertSame([1, 3], [$live['playing'], $live['started']]);
+        $this->assertSame([
+            ['label' => 'Council meeting', 'kind' => 'video', 'length' => 0, 'playing' => 1, 'started' => 1],
+            ['label' => 'Intro', 'kind' => 'video', 'length' => 300, 'playing' => 0, 'started' => 2],
+        ], $live['media']);
+        $this->assertCount(30, $live['minutes']);
+        // From 10:18 to 10:20 one played, in 10:26 and 10:27 one, in 10:28 two and in the last minute one.
+        $this->assertSame([1, 1, 1, 0, 0, 0, 0, 0, 1, 1, 2, 1], array_slice($live['minutes'], 18));
+        $this->assertSame(0, array_sum(array_slice($live['minutes'], 0, 18)));
+    }
+
+    public function testWhatIsPlayedRightNowNeedsViewAccessToItsWebsite()
+    {
+        FakeAccess::$superUser = false;
+        FakeAccess::$idSitesView = [1];
+        $this->expectException(NoAccessException::class);
+
+        MediaApi::getInstance()->getLive(2);
+    }
+
+    public function testABroadcastIsReportedWithItsViewersByTheClock()
+    {
+        foreach ([['10:01:00', '10:03:30'], ['10:02:10', '10:02:50'], ['10:05:00', '10:05:20']] as [$from, $to]) {
+            $tracker = SiteWithMedia::startVisit(1);
+            $tracker->setForceVisitDateTime(self::DAY . ' ' . $from);
+            SiteWithMedia::trackMedia($tracker, 'Council meeting', ['rmm_s' => 1, 'rmm_p' => 1]);
+            $tracker->setForceVisitDateTime(self::DAY . ' ' . $to);
+            SiteWithMedia::trackMedia($tracker, 'Council meeting', ['rmm_s' => 1, 'rmm_t' => 20]);
+        }
+        // A video with a length has its parts and no clock.
+        SiteWithMedia::trackMedia(SiteWithMedia::startVisit(1), 'Intro', ['rmm_l' => 90, 'rmm_s' => 1]);
+
+        $viewers = MediaApi::getInstance()->getViewers(1, 'day', self::DAY, 'Council meeting');
+
+        $this->assertSame([self::DAY . ' 10:01', self::DAY . ' 10:02', self::DAY . ' 10:03', self::DAY . ' 10:05'], $viewers->getColumn('label'));
+        $this->assertSame([1, 2, 1, 1], $viewers->getColumn('nb_media_viewers'));
+        $this->assertSame(4, MediaApi::getInstance()->getViewers(1, 'week', self::DAY, 'Council meeting')->getRowsCount());
+        $this->assertSame(0, MediaApi::getInstance()->getViewers(1, 'day', self::DAY, 'Intro')->getRowsCount());
+    }
+
+    public function testTheViewersOfABroadcastNeedViewAccessToItsWebsite()
+    {
+        FakeAccess::$superUser = false;
+        FakeAccess::$idSitesView = [1];
+        $this->expectException(NoAccessException::class);
+
+        MediaApi::getInstance()->getViewers(2, 'day', self::DAY, 'Intro');
+    }
+
     public function testAVideoIsReportedWithTheKindsOfDeviceItWasSeenOn()
     {
         SiteWithMedia::trackMediaOfFiveVisits();

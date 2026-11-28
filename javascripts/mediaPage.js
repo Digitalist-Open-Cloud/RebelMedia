@@ -12,6 +12,7 @@
     // The parts that begin halfway and a tenth in.
     var HALF = 10;
     var TENTH = 2;
+    var LIVE_EVERY_MS = 15000;
 
     function el(tag, className, text) {
         var element = document.createElement(tag);
@@ -278,11 +279,82 @@
         });
     }
 
+    // Who played a broadcast in each minute, by the clock. The answer has the minutes someone
+    // played in; the ones between them are filled in.
+    function drawClock(root, picked, rows) {
+        var texts = root.rebelMedia.texts;
+        var stamp = function (label) { return Date.parse(label.replace(' ', 'T') + ':00Z') / 60000; };
+        var clock = function (minute) { return new Date(minute * 60000).toISOString().substring(11, 16); };
+        var counts = {};
+        rows.forEach(function (row) { counts[stamp(row.label)] = row.nb_media_viewers; });
+        var first = stamp(rows[0].label);
+        // ponytail: one curve from the first minute to the last. Two broadcasts of one name in
+        // a period are drawn with what is between them; a curve for each if that is asked for.
+        var last = Math.min(stamp(rows[rows.length - 1].label), first + 24 * 60);
+        var viewers = [];
+        for (var minute = first; minute <= last; minute++) {
+            viewers.push(counts[minute] || 0);
+        }
+        var most = Math.max.apply(null, viewers);
+
+        var tiles = root.querySelector('.rebelMediaClockTiles');
+        tiles.textContent = '';
+        [[number(most), texts.tilePeak.replace('%s', clock(first + viewers.indexOf(most)))], [number(picked.nb_media_plays), texts.tileWatchedSome],
+            [time(picked.avg_media_time_watched), texts.tileWatchedAverage]].forEach(function (one) {
+            var tile = tiles.appendChild(el('div', 'rebelMediaTile'));
+            tile.appendChild(el('strong', '', one[0]));
+            tile.appendChild(el('span', '', one[1]));
+        });
+
+        var width = 640;
+        var height = 210;
+        var left = 44;
+        var right = 16;
+        var top = 10;
+        var bottom = 24;
+        var x = function (index) { return left + index * (width - left - right) / Math.max(1, viewers.length - 1); };
+        var y = function (count) { return top + (height - top - bottom) * (1 - count / most); };
+        var chart = svg('svg', { viewBox: '0 0 ' + width + ' ' + height, role: 'img', 'aria-label': picked.label });
+        [0, 0.5, 1].forEach(function (share) {
+            chart.appendChild(svg('line', { x1: left, x2: width - right, y1: y(most * share), y2: y(most * share), 'class': 'rebelMediaAxis' }));
+            if (Number.isInteger(most * share)) {
+                chart.appendChild(svg('text', { x: left - 6, y: y(most * share) + 4, 'text-anchor': 'end' }, number(most * share)));
+            }
+        });
+        [0, 0.25, 0.5, 0.75, 1].forEach(function (share) {
+            var index = Math.round((viewers.length - 1) * share);
+            chart.appendChild(svg('text', { x: x(index), y: height - 6, 'text-anchor': share === 0 ? 'start' : share === 1 ? 'end' : 'middle' }, clock(first + index)));
+        });
+        var points = viewers.map(function (count, index) { return x(index) + ',' + y(count); });
+        chart.appendChild(svg('polygon', { 'class': 'rebelMediaArea', points: x(0) + ',' + y(0) + ' ' + points.join(' ') + ' ' + x(viewers.length - 1) + ',' + y(0) }));
+        chart.appendChild(svg('polyline', { 'class': 'rebelMediaOne', points: points.join(' ') }));
+        viewers.forEach(function (count, index) {
+            var dot = chart.appendChild(svg('circle', { 'class': 'rebelMediaOne', cx: x(index), cy: y(count), r: viewers.length > 60 ? 1.5 : 3 }));
+            dot.appendChild(svg('title', {}, texts.viewersAt.replace('%1$s', clock(first + index)).replace('%2$s', number(count))));
+        });
+
+        var box = root.querySelector('.rebelMediaClock');
+        box.textContent = '';
+        box.appendChild(chart);
+    }
+
     function loadDetail(root) {
         var state = root.rebelMedia;
         var picked = state.rows[state.picked];
         var overTime = root.getAttribute('data-over-time');
         state.asked++;
+        // A broadcast has no length and so no parts: it gets its viewers by the clock instead.
+        var broadcast = !picked.media_length && picked.nb_media_plays > 0;
+        root.querySelector('.rebelMediaStill').hidden = broadcast;
+        root.querySelector('.rebelMediaClockBox').hidden = true;
+        if (broadcast) {
+            ask(root, 'getViewers', { name: picked.label, filter_limit: -1 }, function (minutes) {
+                if (Array.isArray(minutes) && minutes.length) {
+                    root.querySelector('.rebelMediaClockBox').hidden = false;
+                    drawClock(root, picked, minutes);
+                }
+            });
+        }
         root.querySelector('.rebelMediaBars').textContent = '';
         root.querySelector('.rebelMediaPages').textContent = '';
         root.querySelector('.rebelMediaDevices').textContent = '';
@@ -359,11 +431,83 @@
         ajax.send();
     }
 
+    function drawLive(root, live) {
+        var texts = root.rebelMedia.texts;
+        var tiles = root.querySelector('.rebelMediaTiles');
+        tiles.textContent = '';
+        [[live.playing, texts.tileNowPlaying, 'rebelMediaTile rebelMediaTileLive'], [live.started, texts.tileNowStarted],
+            [live.media.filter(function (row) { return row.playing; }).length, texts.tileNowMedia]].forEach(function (one) {
+            var tile = tiles.appendChild(el('div', one[2] || 'rebelMediaTile'));
+            tile.appendChild(el('strong', '', number(one[0])));
+            tile.appendChild(el('span', '', one[1]));
+        });
+
+        var width = 900;
+        var height = 110;
+        var step = width / live.minutes.length;
+        var max = Math.max.apply(null, live.minutes) || 1;
+        var chart = svg('svg', { viewBox: '0 0 ' + width + ' ' + height, role: 'img' });
+        live.minutes.forEach(function (count, index) {
+            var bar = 84 * count / max;
+            var rect = chart.appendChild(svg('rect', { x: index * step + 2, y: 88 - bar, width: step - 4, height: Math.max(bar, 1), rx: 2 }));
+            rect.appendChild(svg('title', {}, texts.minutesAgo.replace('%s', live.minutes.length - index) + ': ' + number(count)));
+        });
+        chart.appendChild(svg('text', { x: 2, y: height - 6 }, texts.minutesAgo.replace('%s', live.minutes.length)));
+        chart.appendChild(svg('text', { x: width - 2, y: height - 6, 'text-anchor': 'end' }, texts.now));
+        var bars = root.querySelector('.rebelMediaBars');
+        bars.textContent = '';
+        bars.appendChild(chart);
+
+        root.querySelector('.rebelMediaNowPlayed').hidden = !live.media.length;
+        root.querySelector('.rebelMediaHint').hidden = !!live.media.length;
+        var table = root.querySelector('.rebelMediaNowList');
+        table.textContent = '';
+        var head = table.appendChild(el('thead')).appendChild(el('tr'));
+        [texts.name, texts.playingNow, '', texts.startedLately].forEach(function (text) {
+            head.appendChild(el('th', '', text));
+        });
+        var body = table.appendChild(el('tbody'));
+        var most = Math.max.apply(null, live.media.map(function (row) { return row.playing; })) || 1;
+        live.media.forEach(function (row) {
+            var tr = body.appendChild(el('tr'));
+            var name = tr.appendChild(el('td'));
+            name.appendChild(el('strong', '', window.piwikHelper.htmlDecode(String(row.label))));
+            if (!row.length && row.playing) {
+                name.appendChild(el('span', 'rebelMediaLive', texts.live));
+            }
+            name.appendChild(el('small', '', texts[row.kind] + ' · ' + (row.length ? time(row.length) : texts.broadcast)));
+            tr.appendChild(el('td', '', number(row.playing)));
+            tr.appendChild(el('td')).appendChild(el('span', 'rebelMediaBar')).appendChild(el('i')).style.width = 100 * row.playing / most + '%';
+            tr.appendChild(el('td', '', number(row.started)));
+        });
+    }
+
+    // Asks again as long as the page is shown.
+    function startLive(root) {
+        root.rebelMedia = { texts: JSON.parse(root.getAttribute('data-texts')) };
+        var load = function () {
+            if (!document.body.contains(root)) {
+                return;
+            }
+            var ajax = new window.ajaxHelper();
+            ajax.addParams({ module: 'API', method: 'RebelMedia.getLive', format: 'json' }, 'get');
+            ajax.setFormat('json');
+            ajax.setCallback(function (live) {
+                if (live && Array.isArray(live.minutes)) {
+                    drawLive(root, live);
+                }
+            });
+            ajax.send();
+            setTimeout(load, LIVE_EVERY_MS);
+        };
+        load();
+    }
+
     // Matomo puts the widget in the page after it has loaded, and again when the date changes.
     function startAll() {
         document.querySelectorAll('.rebelMedia:not([data-started])').forEach(function (root) {
             root.setAttribute('data-started', '1');
-            start(root);
+            (root.hasAttribute('data-live') ? startLive : start)(root);
         });
     }
 

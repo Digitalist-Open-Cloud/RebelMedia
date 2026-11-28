@@ -27,8 +27,8 @@ A website that loads the tracker through Matomo Tag Manager is covered too.
 
 ## What is tracked
 
-Every `<video>` and `<audio>` element on a page, and every embedded player of YouTube and Vimeo,
-up to 20 on a page at a time. Players that a script adds, replaces or takes away after the page
+Every `<video>` and `<audio>` element on a page, and every embedded player of YouTube, Vimeo and
+Quickchannel (Screen9), up to 20 on a page at a time. Players that a script adds, replaces or takes away after the page
 was loaded are followed too, as on a website that changes pages without loading a new one.
 
 A YouTube player tells what it does only when its address has `enablejsapi=1`. When it is
@@ -38,9 +38,11 @@ avoid that. Other embedded players are not tracked.
 A video or recording is named by the first of these that it has: the attribute
 `data-rebel-media`, its `title`, its `aria-label`, the name of its file without the ending. An
 embedded player is named by `data-rebel-media`, or else by the title YouTube or Vimeo has for the
-video; the tracker waits up to two seconds for it before it sends anything about the player.
+video; the tracker waits up to two seconds for it before it sends anything about the player. A
+Quickchannel player is named by the `title` of its frame.
 A stream that the player puts together in the browser, as with HLS, has no file to be named by,
-and is named by the title of the page. Give a video a name of your own when the file name says
+and is named by the title of the page. So is a file whose name has six digits in a row among
+other signs, such as `p3_20261125_1246068827.mp3`: a machine made it and it says little. Give a video a name of your own when the file name says
 little, or when the same video has different files on different pages:
 
 ```html
@@ -48,7 +50,7 @@ little, or when the same video has different files on different pages:
 ```
 
 An embedded player that is reached through an address of your own is tracked when it is marked
-with the service it is from, `data-rebel-player="youtube"` or `data-rebel-player="vimeo"`.
+with the service it is from: `data-rebel-player="youtube"`, `"vimeo"` or `"quickchannel"`.
 
 To leave one out:
 
@@ -60,7 +62,7 @@ A silent video that starts by itself and has no controls is taken as decoration 
 
 ## A player of your own
 
-A player that is neither a `<video>` or `<audio>` element nor from YouTube or Vimeo is reported
+A player that is neither a `<video>` or `<audio>` element nor from one of those services is reported
 by the website, with the events that player has:
 
 ```js
@@ -139,6 +141,18 @@ Matomo.
   the latest twelve periods, the pages it is on, the kinds of device it is seen on and the sizes
   of the picture it is played in.
 
+A broadcast, a video or recording without a length, has no parts to draw a curve of. When one is
+picked its viewers are shown by the clock instead: how many were playing it in each minute, when
+it had the most, and how long they watched on average. A minute is right to about 15 seconds, and
+a viewer who pauses counts as gone until they play again.
+
+"Right now" tells what is played at this moment: how many are playing something, the plays of
+each of the last 30 minutes, and the videos and recordings that are playing. It updates by itself
+and reads what the tracker stored, so it does not wait for the reports to be archived and does
+not follow the period or the segment. A play counts as going on when its player said so less
+than 45 seconds ago. A player that reports through the HTTP Tracking API can not tell a pause,
+and counts as playing for 45 seconds after its last request.
+
 The pages "Video" and "Audio" are the same page for one kind. "Video" also tells how many of 100
 plays were in full screen, for all videos and for each. "Audio" tells the time that was listened
 to in total.
@@ -169,14 +183,17 @@ Together they give the visits that played one video: `mediaName==Our film;mediaP
 - **Time played**: the seconds of the video or recording that were played. What is jumped over
   does not count, and at double speed a second of waiting is two seconds played.
 - **Still there**: a video or recording is cut in twenty parts of equal length. For each part, the
-  share of the plays that played some of it. A live stream has no length and no parts.
+  share of the plays that played some of it. A broadcast has no length and no parts. A stream
+  whose length grows while it plays, as a broadcast with a window to go back in, is taken for one.
 
 ## API
 
 `RebelMedia.getMedia` gives a row for each video or recording. For one of them,
 `RebelMedia.getPages` gives its pages, by the `idsubdatatable` of its row, and
-`RebelMedia.getDevices` its kinds of device and `RebelMedia.getSizes` the sizes of its picture,
-by its name.
+`RebelMedia.getDevices` its kinds of device, `RebelMedia.getSizes` the sizes of its picture and
+`RebelMedia.getViewers` the viewers of a broadcast in each minute, by its name.
+`RebelMedia.getLive` gives what is played right now and in the last minutes, 30 unless
+`lastMinutes` says another number.
 
 ```
 ?module=API&method=RebelMedia.getMedia&idSite=1&period=month&date=today&format=json

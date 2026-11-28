@@ -17,7 +17,8 @@ use Piwik\DbHelper;
 /**
  * One row for each video or recording a visitor had in a page view, with how much of it they played.
  * `media_key` tells the videos of a page view apart: the number the tracker of the plugin gave
- * the player, or the ID another tracker gave the play.
+ * the player, or the ID another tracker gave the play. `last_time` is when the row last heard of
+ * its player, and `playing` whether it played then.
  */
 class LogMedia
 {
@@ -50,10 +51,14 @@ class LogMedia
             `width` SMALLINT UNSIGNED NOT NULL DEFAULT 0,
             `height` SMALLINT UNSIGNED NOT NULL DEFAULT 0,
             `fullscreen` TINYINT UNSIGNED NOT NULL DEFAULT 0,
+            `first_play_time` DATETIME NULL,
+            `last_time` DATETIME NOT NULL,
+            `playing` TINYINT UNSIGNED NOT NULL DEFAULT 0,
             `page_url` VARCHAR(500) NOT NULL DEFAULT '',
             PRIMARY KEY (`idlog`),
             UNIQUE KEY `media_of_pageview` (`idvisit`, `idpageview`, `media_key`),
-            KEY `site_time` (`idsite`, `server_time`)
+            KEY `site_time` (`idsite`, `server_time`),
+            KEY `site_last_time` (`idsite`, `last_time`)
         ");
     }
 
@@ -64,7 +69,7 @@ class LogMedia
 
     /**
      * Stores a video or recording of a page view, or brings the row it has up to date. What was
-     * played stays played, and a play that was in full screen once stays so. The name and the
+     * played stays played, but a play that turns out to be a broadcast loses its length and parts, and a play that was in full screen once stays so. The name and the
      * size of the picture are the latest: a player tells its name late and changes its quality.
      *
      * @param array<string, mixed> $row
@@ -76,14 +81,18 @@ class LogMedia
             'INSERT INTO %s (%s) VALUES (%s)
              ON DUPLICATE KEY UPDATE
                 media_name = VALUES(media_name),
-                length = GREATEST(length, VALUES(length)),
+                parts = IF(VALUES(played) = 1 AND VALUES(length) = 0, 0, parts),
+                length = IF(VALUES(played) = 1, VALUES(length), GREATEST(length, VALUES(length))),
                 played = GREATEST(played, VALUES(played)),
                 time_to_play = IF(time_to_play > 0, time_to_play, VALUES(time_to_play)),
                 time_watched = GREATEST(time_watched, VALUES(time_watched)),
                 parts = parts | VALUES(parts),
                 width = IF(VALUES(width) > 0, VALUES(width), width),
                 height = IF(VALUES(height) > 0, VALUES(height), height),
-                fullscreen = GREATEST(fullscreen, VALUES(fullscreen))',
+                fullscreen = GREATEST(fullscreen, VALUES(fullscreen)),
+                first_play_time = COALESCE(first_play_time, VALUES(first_play_time)),
+                playing = IF(VALUES(last_time) >= last_time, VALUES(playing), playing),
+                last_time = GREATEST(last_time, VALUES(last_time))',
             $this->table(),
             implode(', ', $columns),
             implode(', ', array_fill(0, count($columns), '?'))
@@ -134,6 +143,22 @@ class LogMedia
               WHERE idvisit IN (' . Common::getSqlStringFieldsArray($idVisits) . ') AND played = 1
               ORDER BY idlog',
             $idVisits
+        );
+    }
+
+    /**
+     * The plays of a website that were heard of since a time, as many as the limit at the most.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function getPlaysSince(int $idSite, string $since, int $limit): array
+    {
+        return Db::fetchAll(
+            'SELECT media_name, kind, length, first_play_time, last_time, playing
+               FROM ' . $this->table() . '
+              WHERE idsite = ? AND last_time >= ? AND played = 1
+              ORDER BY last_time DESC LIMIT ' . max(1, $limit),
+            [$idSite, $since]
         );
     }
 

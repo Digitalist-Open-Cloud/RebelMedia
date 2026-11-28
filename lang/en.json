@@ -59,6 +59,25 @@
         "AllMediaVideo": "All videos",
         "AllMediaAudio": "All recordings",
         "ListHelpVideo": "A row for each video. The small curve is how many of those who pressed play were still there, from start to end. Pick a row to see its curve below.",
-        "ListHelpAudio": "A row for each recording. The small curve is how many of those who pressed play were still there, from start to end. Pick a row to see its curve below."
+        "ListHelpAudio": "A row for each recording. The small curve is how many of those who pressed play were still there, from start to end. Pick a row to see its curve below.",
+        "RightNow": "Right now",
+        "NowHelp": "What is played at this moment and in the last 30 minutes. The page updates by itself. A play counts as going on when its player said so less than 45 seconds ago.",
+        "TileNowPlaying": "are playing something right now",
+        "TileNowStarted": "plays started in the last 30 minutes",
+        "TileNowMedia": "videos and recordings are playing",
+        "PlayingByMinute": "Playing in the last 30 minutes, by minute",
+        "PlayedLately": "Played in the last 30 minutes",
+        "PlayingNow": "Playing now",
+        "StartedLately": "Started, last 30 min",
+        "Live": "LIVE",
+        "Broadcast": "broadcast",
+        "MinutesAgo": "%s min ago",
+        "Now": "now",
+        "NothingPlayed": "Nothing has been played in the last 30 minutes.",
+        "ClockHelp": "A broadcast has no length, so this is by the clock: how many were playing it in each minute.",
+        "TilePeak": "watched at the most, at %s",
+        "TileWatchedSome": "watched some of it",
+        "TileWatchedAverage": "watched on average",
+        "ViewersAt": "%1$s: %2$s watching"
     }
 }

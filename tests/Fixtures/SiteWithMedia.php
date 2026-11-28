@@ -25,6 +25,8 @@ class SiteWithMedia extends Fixture
     public const DAY = '2024-03-05';
     public const PERMIT = 'How to apply for a building permit';
     public const PODCAST = 'The podcast';
+    public const BROADCAST = 'Council meeting';
+    public const DAY_BEFORE = '2024-03-04';
 
     private const ALL = 0xFFFFF;
     private const HALF = 0x3FF;
@@ -42,11 +44,26 @@ class SiteWithMedia extends Fixture
             self::createWebsite('2023-01-01 00:00:00', 0, 'No media', 'http://example.org');
         }
         self::trackMediaOfFiveVisits();
+        self::trackBroadcast(self::DAY_BEFORE);
         self::startVisit(2);
     }
 
     public function tearDown(): void
     {
+    }
+
+    /**
+     * A broadcast three visitors played: two from 10:01 to 10:25 and one from 10:11 to 10:21.
+     */
+    public static function trackBroadcast(string $day): void
+    {
+        foreach ([['10:01:00', '10:25:00'], ['10:01:30', '10:25:10'], ['10:11:00', '10:21:00']] as [$from, $to]) {
+            $tracker = self::startVisit(1, $day);
+            $tracker->setForceVisitDateTime($day . ' ' . $from);
+            self::trackMedia($tracker, self::BROADCAST, ['rmm_s' => 1, 'rmm_p' => 1]);
+            $tracker->setForceVisitDateTime($day . ' ' . $to);
+            self::trackMedia($tracker, self::BROADCAST, ['rmm_s' => 1, 'rmm_t' => 600]);
+        }
     }
 
     public static function trackMediaOfFiveVisits(string $day = self::DAY): void

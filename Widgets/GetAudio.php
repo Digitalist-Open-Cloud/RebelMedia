@@ -16,5 +16,5 @@ class GetAudio extends GetOverview
     protected const KIND = 'audio';
     protected const SUBCATEGORY = AudioSubcategory::ID;
     protected const NAME = AudioSubcategory::ID;
-    protected const ORDER = 3;
+    protected const ORDER = 4;
 }

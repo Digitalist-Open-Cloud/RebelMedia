@@ -59,6 +59,25 @@
         "AllMediaVideo": "Alla videor",
         "AllMediaAudio": "Alla inspelningar",
         "ListHelpVideo": "En rad för varje video. Den lilla kurvan visar hur många av dem som tryckte på spela som var kvar, från början till slut. Välj en rad för att se dess kurva nedanför.",
-        "ListHelpAudio": "En rad för varje inspelning. Den lilla kurvan visar hur många av dem som tryckte på spela som var kvar, från början till slut. Välj en rad för att se dess kurva nedanför."
+        "ListHelpAudio": "En rad för varje inspelning. Den lilla kurvan visar hur många av dem som tryckte på spela som var kvar, från början till slut. Välj en rad för att se dess kurva nedanför.",
+        "RightNow": "Just nu",
+        "NowHelp": "Det som spelas i detta ögonblick och de senaste 30 minuterna. Sidan uppdateras av sig själv. En spelning räknas som pågående när dess spelare sa det för mindre än 45 sekunder sedan.",
+        "TileNowPlaying": "spelar något just nu",
+        "TileNowStarted": "spelningar startade de senaste 30 minuterna",
+        "TileNowMedia": "videor och inspelningar spelas",
+        "PlayingByMinute": "Spelande de senaste 30 minuterna, per minut",
+        "PlayedLately": "Spelat de senaste 30 minuterna",
+        "PlayingNow": "Spelar nu",
+        "StartedLately": "Startade, senaste 30 min",
+        "Live": "LIVE",
+        "Broadcast": "sändning",
+        "MinutesAgo": "%s min sedan",
+        "Now": "nu",
+        "NothingPlayed": "Inget har spelats de senaste 30 minuterna.",
+        "ClockHelp": "En sändning har ingen längd, så det här är efter klockan: hur många som spelade den i varje minut.",
+        "TilePeak": "tittade som mest, klockan %s",
+        "TileWatchedSome": "tittade på någon del",
+        "TileWatchedAverage": "tittade i genomsnitt",
+        "ViewersAt": "%1$s: %2$s tittar"
     }
 }

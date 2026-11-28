@@ -57,11 +57,14 @@ class ActionMedia extends Action
             return;
         }
 
+        $time = Date::factory((int) $this->request->getCurrentTimestamp())->getDatetime();
         $log->record($media + [
             'idsite' => (int) $this->request->getIdSite(),
             'idvisit' => $idVisit,
             'idvisitor' => $visitor->getVisitorColumn('idvisitor'),
-            'server_time' => Date::factory((int) $this->request->getCurrentTimestamp())->getDatetime(),
+            'server_time' => $time,
+            'first_play_time' => $media['played'] ? $time : null,
+            'last_time' => $time,
         ]);
     }
 }

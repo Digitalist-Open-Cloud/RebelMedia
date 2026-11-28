@@ -95,6 +95,7 @@ class MediaReport
             'width' => self::number($params['rmm_x'] ?? 0, self::MAX_PIXELS),
             'height' => self::number($params['rmm_h'] ?? 0, self::MAX_PIXELS),
             'fullscreen' => (int) ($played && ($params['rmm_f'] ?? 0) == 1),
+            'playing' => (int) ($played && ($params['rmm_p'] ?? 0) == 1),
         ];
     }
 
@@ -146,6 +147,8 @@ class MediaReport
             'width' => self::number($params['ma_w'] ?? 0, self::MAX_PIXELS),
             'height' => self::number($params['ma_h'] ?? 0, self::MAX_PIXELS),
             'fullscreen' => (int) ($played && ($params['ma_fs'] ?? 0) == 1),
+            // These parameters do not tell a pause. A player that pauses stops sending.
+            'playing' => $played,
         ];
     }
 
