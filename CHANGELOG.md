@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Changed
+
+- Requires Matomo 6.
+
 ### Added
 
 - Tracking of the `<video>` and `<audio>` elements of a website, and of embedded YouTube, Vimeo and Quickchannel (Screen9) players: when they are seen and played, how long, and which parts.
