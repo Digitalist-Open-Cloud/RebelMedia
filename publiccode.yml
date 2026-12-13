@@ -1,0 +1,45 @@
+publiccodeYmlVersion: "0"
+
+name: "Rebel Media"
+url: "https://github.com/Digitalist-Open-Cloud/RebelMedia"
+platforms:
+  - web
+categories:
+  - data-analytics
+developmentStatus: stable
+softwareType: addon
+
+organisation:
+  uri: "https://digitalist.cloud"
+  name: Digitalist Open Cloud
+
+description:
+  en:
+    shortDescription: "Shows whether the videos and recordings on a website get played, how much of them is watched and where viewers leave."
+    longDescription: |
+      Rebel Media is a plugin for Matomo that tracks every video and audio element on a page
+      and embedded players of YouTube, Vimeo and Quickchannel. It reports how many visitors
+      had each of them on the screen and how many pressed play, how much of it they played,
+      where in it the viewers leave and which parts they jump or go back to, and which pages
+      it is on.
+    features:
+      - "Plays, play rate and how much is watched"
+      - "Where in a video viewers leave"
+      - "HTML video and audio, YouTube, Vimeo and Quickchannel"
+      - "Plays over time and per page"
+      - "No change to the tracking code of a website"
+
+legal:
+  license: GPL-3.0-or-later
+
+maintenance:
+  type: internal
+  contacts:
+    - name: Digitalist Open Cloud
+      email: cloud@digitalist.com
+
+localisation:
+  localisationReady: true
+  availableLanguages:
+    - en
+    - sv
